@@ -22,6 +22,8 @@ import json
 # To get just the model names run `ollama list|awk '{print $1}'|grep -v "NAME"`.
 # To get just the model ids run `ollama list|awk '{print $2}'|grep -v "ID"`.
 SUPPORTED_MODELS = [
+    # Cohere's smallest model. TODO: Download it.
+    # "command-r7b",
     "trivial",
     "llama3.1",
     "mistral",
@@ -77,7 +79,7 @@ DEFAULT_REPHRASE_RATIO = 0.9
 DEFAULT_SLEEP = 60
 
 # Maximum number of seconds to wait for a response from an LLM:
-LLM_RESPONSE_TIMEOUT = round(60 * 60 * 5)
+LLM_RESPONSE_TIMEOUT = round(60 * 60 * 4)
 
 # The default logfile name will be one of these prefixes followed by the extension 'log':
 DEFAULT_SURVEY_LOGFILE_PREFIX = "survey"

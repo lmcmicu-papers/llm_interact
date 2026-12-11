@@ -37,8 +37,18 @@ from mediator import Mediator
 logger = logging.getLogger(__name__)
 
 
+# TODO: Upgrade ollama libraries.
+
+# TODO: Add support for toolsets (see https://youtu.be/c9AnqCeyxbI?si=gBCBdSTlQp7LsH5W).
+
+# TODO: Allow specification of an API url and/or license token, in addition to a local model which
+# is the only thing currently supported. This should be as transparent as possible.
+
+# TODO (maybe in a separate repo): Build your own LLM from scratch
+# (see https://amitray.com/building-running-llms-locally-from-scratch/).
+
 # TODO: Make this a command-line argument:
-USE_MEDIATION = False
+USE_MEDIATION = True
 
 
 class VarierType(Enum):
@@ -200,11 +210,15 @@ def generate_variations(theses, cli_args):
     """
     def write_csvfile(writer, model, mediator_model, thesis_name, variants):
         for variant in variants:
+            variant_split = variant.rsplit(' -> ')
+            variant = variant_split[0]
+            classification = variant_split[1] if len(variant_split) > 1 else ""
             row = {
                 "model": model,
                 "mediator_model": mediator_model,
                 "thesis": thesis_name,
                 "variant": variant,
+                "classification": classification,
             }
             writer.writerow(row)
 
@@ -253,11 +267,12 @@ def generate_variations(theses, cli_args):
                         "mediator_model",
                         "thesis",
                         "variant",
+                        "classification",
                     ])
                     writer.writeheader()
 
-                # Output the variants, before pruning, to CSV:
-                write_csvfile(writer, model, None, thesis["message"], variants)
+                # # Output the variants, before pruning, to CSV:
+                # write_csvfile(writer, model, None, thesis["message"], variants)
 
                 if USE_MEDIATION:
                     sleep_time = round(max(min_sleep_time, duration / 10))
@@ -276,7 +291,7 @@ def generate_variations(theses, cli_args):
                     assigned_mediator = mediator_alt if model == mediator.get_model() else mediator
                     assigned_mediator_model = assigned_mediator.get_model()
                     pruned_variants = assigned_mediator.prune_variants(
-                        thesis,
+                        thesis["message"],
                         original_instructions,
                         variants,
                         num_variants
