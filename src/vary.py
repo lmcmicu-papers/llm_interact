@@ -212,9 +212,7 @@ def generate_variations(theses, cli_args):
         for i, variant in enumerate(variants):
             classification = "unknown"
             classified_variant = "not classified"
-            if len(classified_variants) <= i:
-                logger.warning(f"It seems that variant #{i} was not classified.")
-            else:
+            if len(classified_variants) > i:
                 classified_variant_split = classified_variants[i].rsplit(' -> ')
                 classified_variant = classified_variant_split[0]
                 if len(classified_variant_split) > 1:
@@ -290,6 +288,7 @@ def generate_variations(theses, cli_args):
                 # # Output the variants, before pruning, to CSV:
                 # write_csvfile(writer, model, None, thesis["message"], variants)
 
+                classified_variants = []
                 if USE_MEDIATION:
                     sleep_time = round(max(min_sleep_time, duration / 10))
                     logger.info(f"Sleeping for {sleep_time}s before waking up the mediator.")
@@ -320,15 +319,15 @@ def generate_variations(theses, cli_args):
                     )
                     mediator.reset()
 
-                    # Output the classified variants to CSV:
-                    write_csvfile(
-                        writer,
-                        model,
-                        assigned_mediator_model,
-                        thesis["message"],
-                        classified_variants,
-                        variants
-                    )
+                # Output the classified variants to CSV:
+                write_csvfile(
+                    writer,
+                    model,
+                    assigned_mediator_model,
+                    thesis["message"],
+                    classified_variants,
+                    variants
+                )
 
                 # Give the CPU(s) a break (unless we are done):
                 if i != len(cli_args["models"]) and j != len(theses):
