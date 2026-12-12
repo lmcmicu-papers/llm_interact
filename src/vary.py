@@ -241,8 +241,7 @@ def generate_variations(theses, cli_args):
     min_sleep_time = cli_args.get("sleep") if cli_args.get("sleep") is not None \
         else DEFAULT_SLEEP
     models = [model for model in cli_args["models"] if model not in cli_args["exclude"]]
-    # num_variants = cli_args['num_variants']
-    num_variants = 5
+    num_variants = cli_args['num_variants']
     with open(csv_filename, 'w') as csvfile:
         mediator_type = 'trivial' if cli_args['models'] == ['trivial'] else 'llm'
         mediator_model = None if mediator_type == 'trivial' else DEFAULT_MEDIATOR_LLM_MODEL
