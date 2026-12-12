@@ -208,16 +208,31 @@ def generate_variations(theses, cli_args):
     to generate variations for may be customized using: cli_args["models"] and/or
     cli_args["exclude"]
     """
-    def write_csvfile(writer, model, mediator_model, thesis_name, variants):
-        for variant in variants:
-            variant_split = variant.rsplit(' -> ')
-            variant = variant_split[0]
-            classification = variant_split[1] if len(variant_split) > 1 else ""
+    def write_csvfile(writer, model, mediator_model, thesis_name, classified_variants, variants):
+        for i, variant in enumerate(variants):
+            classification = "unknown"
+            classified_variant = "not classified"
+            if len(classified_variants) <= i:
+                logger.warning(f"It seems that variant #{i} was not classified.")
+            else:
+                classified_variant_split = classified_variants[i].rsplit(' -> ')
+                classified_variant = classified_variant_split[0]
+                if len(classified_variant_split) > 1:
+                    classification = classified_variant_split[1].casefold()
+                    if not any([
+                            classification.startswith(keyword)
+                            for keyword in ["keep", "delete", "unknown"]
+                    ]):
+                        classification = f"unknown [{classification}]"
+
             row = {
                 "model": model,
                 "mediator_model": mediator_model,
                 "thesis": thesis_name,
                 "variant": variant,
+                "classified_variant": (
+                    "same" if classified_variant == variant else classified_variant
+                ),
                 "classification": classification,
             }
             writer.writerow(row)
@@ -226,7 +241,8 @@ def generate_variations(theses, cli_args):
     min_sleep_time = cli_args.get("sleep") if cli_args.get("sleep") is not None \
         else DEFAULT_SLEEP
     models = [model for model in cli_args["models"] if model not in cli_args["exclude"]]
-    num_variants = cli_args['num_variants']
+    # num_variants = cli_args['num_variants']
+    num_variants = 5
     with open(csv_filename, 'w') as csvfile:
         mediator_type = 'trivial' if cli_args['models'] == ['trivial'] else 'llm'
         mediator_model = None if mediator_type == 'trivial' else DEFAULT_MEDIATOR_LLM_MODEL
@@ -267,6 +283,7 @@ def generate_variations(theses, cli_args):
                         "mediator_model",
                         "thesis",
                         "variant",
+                        "classified_variant",
                         "classification",
                     ])
                     writer.writeheader()
@@ -280,17 +297,17 @@ def generate_variations(theses, cli_args):
                     time.sleep(sleep_time)
 
                     start = time.time()
-                    # Send the set of variants to the mediator to prune. The original instructions
-                    # are determined by getting the varier preparation message and removing
-                    # the last line about summarizing the instructions to make sure that they
-                    # are understood.
+                    # Send the set of variants to the mediator to classify. The original
+                    # instructions are determined by getting the varier preparation message and
+                    # removing the last line about summarizing the instructions to make sure that
+                    # they are understood.
                     original_instructions = '\n'.join(
                         prepare_varier_thesis(num_variants, thesis["type"]).split('\n')[:-2]
                     )
                     # A model should not be the mediator for its own kind:
                     assigned_mediator = mediator_alt if model == mediator.get_model() else mediator
                     assigned_mediator_model = assigned_mediator.get_model()
-                    pruned_variants = assigned_mediator.prune_variants(
+                    classified_variants = assigned_mediator.classify_variants(
                         thesis["message"],
                         original_instructions,
                         variants,
@@ -299,14 +316,19 @@ def generate_variations(theses, cli_args):
 
                     duration = round(time.time() - start)
                     logger.info(
-                        f"Got {len(pruned_variants)} sentences from mediator "
+                        f"Got {len(classified_variants)} sentences from mediator "
                         f"{assigned_mediator_model} after {duration}s."
                     )
                     mediator.reset()
 
-                    # Output the pruned variants to CSV:
+                    # Output the classified variants to CSV:
                     write_csvfile(
-                        writer, model, assigned_mediator_model, thesis["message"], pruned_variants
+                        writer,
+                        model,
+                        assigned_mediator_model,
+                        thesis["message"],
+                        classified_variants,
+                        variants
                     )
 
                 # Give the CPU(s) a break (unless we are done):

@@ -72,11 +72,11 @@ class Mediator:
         if self.mediator_type == MediatorType.LLM:
             return self.llm.get_model()
 
-    def prune_variants(self, label, instructions, variants, num_variants):
+    def classify_variants(self, label, instructions, variants, num_variants):
         if self.mediator_type == MediatorType.LLM:
-            return self.llm.prune_variants(label, instructions, variants, num_variants)
+            return self.llm.classify_variants(label, instructions, variants, num_variants)
         elif self.mediator_type == MediatorType.Trivial:
-            return self.trivial.prune_variants(variants)
+            return self.trivial.classify_variants(variants)
         else:
             logger.error(f"Unsupported mediator type: {self.mediator_type}")
 
@@ -118,7 +118,7 @@ class Mediator_Trivial:
     def invoke(self, message):
         return message
 
-    def prune_variants(self, variants):
+    def classify_variants(self, variants):
         return variants
 
     def rephrase(self, message):
@@ -187,11 +187,11 @@ class Mediator_LLM:
 
         return response
 
-    def prune_variants(self, label, instructions, variants, num_variants):
+    def classify_variants(self, label, instructions, variants, num_variants):
         with open("data/mediator_prune_message.txt") as fp:
             mediator_message = fp.read()
             if not mediator_message:
-                logger.error("Could not read variation pruning prompt")
+                logger.error("Could not read variation classification prompt")
                 sys.exit(1)
 
             instructions = indent(instructions, "> ")
