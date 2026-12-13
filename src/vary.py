@@ -221,15 +221,15 @@ def generate_variations(theses, cli_args):
             classification = classified_variant_split[1].casefold()
             if not any([
                     classification.startswith(keyword)
-                    for keyword in ["keep", "delete", "unknown"]
+                    for keyword in ["keep", "delete", "uncertain"]
             ]):
-                classification = f"unknown [{classification}]"
+                classification = f"uncertain [{classification}]"
         # Return the data:
         return classified_variant, classification
 
     def write_csvfile(writer, model, mediator_model, thesis_name, classified_variants, variants):
         for i, variant in enumerate(variants):
-            classification = "unknown"
+            classification = "uncertain"
             classified_variant = "not classified"
             if len(classified_variants) > i:
                 classified_variant_raw = classified_variants[i]
