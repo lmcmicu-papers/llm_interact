@@ -224,7 +224,7 @@ def generate_variations(theses, cli_args):
             matches = re.fullmatch(r"^(keep|delete|uncertain)(.*)?", classification)
             if matches:
                 classification = matches[1]
-                comment = matches[2].strip()
+                comment = re.sub(r"^\W+", "", matches[2].strip())
             else:
                 comment = classification
                 classification = "uncertain"
