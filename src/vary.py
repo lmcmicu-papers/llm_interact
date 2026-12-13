@@ -209,8 +209,13 @@ def generate_variations(theses, cli_args):
     cli_args["exclude"]
     """
     def classify(classified_variant_raw, default_classification):
+        # Split the raw text into the classified variant itself and possibly a classification:
         classified_variant_split = classified_variant_raw.rsplit(' -> ')
         classified_variant = classified_variant_split[0]
+        # Clean up any "quoting" of the variant:
+        classified_variant = re.sub(r"^\s*(\d+.\s+)>\s+", r"\1", classified_variant)
+        classified_variant = re.sub(r"^\s*>\s+(\d+.\s+)", r"\1", classified_variant)
+        # Determine the classification:
         classification = default_classification
         if len(classified_variant_split) > 1:
             classification = classified_variant_split[1].casefold()
@@ -219,6 +224,7 @@ def generate_variations(theses, cli_args):
                     for keyword in ["keep", "delete", "unknown"]
             ]):
                 classification = f"unknown [{classification}]"
+        # Return the data:
         return classified_variant, classification
 
     def write_csvfile(writer, model, mediator_model, thesis_name, classified_variants, variants):
