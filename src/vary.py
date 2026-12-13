@@ -221,10 +221,10 @@ def generate_variations(theses, cli_args):
         comment = ""
         if len(classified_variant_classification_split) > 1:
             classification = classified_variant_classification_split[1].casefold()
-            matches = re.fullmatch(r"^(keep|delete|uncertain)\W+(.*)", classification)
+            matches = re.fullmatch(r"^(keep|delete|uncertain)(.*)?", classification)
             if matches:
                 classification = matches[1]
-                comment = matches[2]
+                comment = matches[2].strip()
             else:
                 comment = classification
                 classification = "uncertain"
