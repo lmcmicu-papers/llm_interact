@@ -208,20 +208,28 @@ def generate_variations(theses, cli_args):
     to generate variations for may be customized using: cli_args["models"] and/or
     cli_args["exclude"]
     """
+    def classify(classified_variant_raw, default_classification):
+        classified_variant_split = classified_variant_raw.rsplit(' -> ')
+        classified_variant = classified_variant_split[0]
+        classification = default_classification
+        if len(classified_variant_split) > 1:
+            classification = classified_variant_split[1].casefold()
+            if not any([
+                    classification.startswith(keyword)
+                    for keyword in ["keep", "delete", "unknown"]
+            ]):
+                classification = f"unknown [{classification}]"
+        return classified_variant, classification
+
     def write_csvfile(writer, model, mediator_model, thesis_name, classified_variants, variants):
         for i, variant in enumerate(variants):
             classification = "unknown"
             classified_variant = "not classified"
             if len(classified_variants) > i:
-                classified_variant_split = classified_variants[i].rsplit(' -> ')
-                classified_variant = classified_variant_split[0]
-                if len(classified_variant_split) > 1:
-                    classification = classified_variant_split[1].casefold()
-                    if not any([
-                            classification.startswith(keyword)
-                            for keyword in ["keep", "delete", "unknown"]
-                    ]):
-                        classification = f"unknown [{classification}]"
+                classified_variant_raw = classified_variants[i]
+                classified_variant, classification = classify(
+                    classified_variant_raw, classification
+                )
 
             row = {
                 "model": model,
