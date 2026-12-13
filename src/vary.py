@@ -208,24 +208,31 @@ def generate_variations(theses, cli_args):
     to generate variations for may be customized using: cli_args["models"] and/or
     cli_args["exclude"]
     """
-    def classify(classified_variant_raw, default_classification):
+    def classify(classified_variant_raw):
         # Split the raw text into the classified variant itself and possibly a classification:
-        classified_variant_split = classified_variant_raw.rsplit(' -> ')
-        classified_variant = classified_variant_split[0]
+        classified_variant_classification_split = classified_variant_raw.rsplit(' -> ')
+
         # Clean up any "quoting" of the variant:
+        classified_variant = classified_variant_classification_split[0]
         classified_variant = re.sub(r"^\s*(\d+.\s+)>\s+", r"\1", classified_variant)
         classified_variant = re.sub(r"^\s*>\s+(\d+.\s+)", r"\1", classified_variant)
-        # Determine the classification:
-        classification = default_classification
-        if len(classified_variant_split) > 1:
-            classification = classified_variant_split[1].casefold()
-            if not any([
-                    classification.startswith(keyword)
-                    for keyword in ["keep", "delete", "uncertain"]
-            ]):
-                classification = f"uncertain [{classification}]"
+
+        # Determine the classification and comment, if any:
+        comment = ""
+        if len(classified_variant_classification_split) > 1:
+            classification = classified_variant_classification_split[1].casefold()
+            matches = re.fullmatch(r"^(keep|delete|uncertain)\W+(.*)", classification)
+            if matches:
+                classification = matches[1]
+                comment = matches[2]
+            else:
+                comment = classification
+                classification = "uncertain"
+        else:
+            classification = "uncertain"
+
         # Return the data:
-        return classified_variant, classification
+        return classified_variant, classification, comment
 
     def write_csvfile(writer, model, mediator_model, thesis_name, classified_variants, variants):
         for i, variant in enumerate(variants):
@@ -233,9 +240,7 @@ def generate_variations(theses, cli_args):
             classified_variant = "not classified"
             if len(classified_variants) > i:
                 classified_variant_raw = classified_variants[i]
-                classified_variant, classification = classify(
-                    classified_variant_raw, classification
-                )
+                classified_variant, classification, comment = classify(classified_variant_raw)
 
             row = {
                 "model": model,
@@ -246,6 +251,7 @@ def generate_variations(theses, cli_args):
                     "same" if classified_variant == variant else classified_variant
                 ),
                 "classification": classification,
+                "comment": comment,
             }
             writer.writerow(row)
 
@@ -296,6 +302,7 @@ def generate_variations(theses, cli_args):
                         "variant",
                         "classified_variant",
                         "classification",
+                        "comment",
                     ])
                     writer.writeheader()
 
