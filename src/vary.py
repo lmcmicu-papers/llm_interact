@@ -238,6 +238,7 @@ def generate_variations(theses, cli_args):
         for i, variant in enumerate(variants):
             classification = "uncertain"
             classified_variant = "not classified"
+            comment = ""
             if len(classified_variants) > i:
                 classified_variant_raw = classified_variants[i]
                 classified_variant, classification, comment = classify(classified_variant_raw)
