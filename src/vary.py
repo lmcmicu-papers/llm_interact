@@ -209,28 +209,33 @@ def generate_variations(theses, cli_args):
     cli_args["exclude"]
     """
     def classify(classified_variant_raw):
-        # Split the raw text into the classified variant itself and possibly a classification:
-        classified_variant_classification_split = classified_variant_raw.rsplit(' -> ')
-
-        # Clean up any "quoting" of the variant:
-        classified_variant = classified_variant_classification_split[0]
-        classified_variant = re.sub(r"^\s*(\d+.\s+)>\s+", r"\1", classified_variant)
-        classified_variant = re.sub(r"^\s*>\s+(\d+.\s+)", r"\1", classified_variant)
-
-        # Determine the classification and comment, if any:
-        comment = ""
-        if len(classified_variant_classification_split) > 1:
-            classification = classified_variant_classification_split[1].casefold()
-            matches = re.fullmatch(r"^(keep|delete|uncertain)(.*)?", classification)
-            if matches:
-                classification = matches[1]
-                comment = re.sub(r"^\W+", "", matches[2].strip())
-                comment = re.sub(r"\W+$", "", comment)
-            else:
-                comment = classification
-                classification = "uncertain"
+        classified_variant = classified_variant_raw.casefold()
+        if matches := re.match(
+                r"^[\d\W]*(keep|delete|uncertain)(\s*\((.+)\))?[\d\W]+(.+)",
+                classified_variant
+        ):
+            classification = matches[1]
+            classified_variant = matches[4]
+            comment = matches[3]
+        elif matches := re.match(
+                r"(.+)[\d\W]+(keep|delete|uncertain)(\s*\((.+)\))?.*$",
+                classified_variant
+        ):
+            classification = matches[2]
+            classified_variant = matches[1]
+            comment = matches[4]
         else:
             classification = "uncertain"
+            classified_variant = classified_variant_raw
+            comment = ""
+
+        # Clean up any "quoting" of the variant, and any leading or trailing non-word characters
+        # other than what we would expect at the end of a sentence.
+        classified_variant = re.sub(r"^\s*(\d+.\s+)>\s+", r"\1", classified_variant)
+        classified_variant = re.sub(r"^\s*>\s+(\d+.\s+)", r"\1", classified_variant)
+        classified_variant = re.sub(r"^\W+", "", classified_variant)
+        if classified_variant[-1] not in [".", "!", "?"]:
+            classified_variant = re.sub(r"\W+$", "", classified_variant)
 
         # Return the data:
         return classified_variant, classification, comment
