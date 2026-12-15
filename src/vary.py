@@ -255,7 +255,8 @@ def generate_variations(theses, cli_args):
                 "thesis": thesis_name,
                 "variant": variant,
                 "classified_variant": (
-                    "same" if classified_variant == variant else classified_variant
+                    "same" if classified_variant.casefold() == variant.casefold()
+                    else classified_variant
                 ),
                 "classification": classification,
                 "comment": comment,
