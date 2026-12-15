@@ -225,9 +225,14 @@ def generate_variations(theses, cli_args):
             classified_variant = matches[1]
             comment = matches[4]
         else:
-            classification = "uncertain"
             classified_variant = classified_variant_raw
             comment = ""
+            if 'KEEP' in classified_variant_raw:
+                classification = 'keep'
+            elif 'DELETE' in classified_variant_raw:
+                classification = 'delete'
+            else:
+                classification = "uncertain"
 
         # Clean up any "quoting" of the variant, and any leading or trailing non-word characters
         # other than what we would expect at the end of a sentence.
