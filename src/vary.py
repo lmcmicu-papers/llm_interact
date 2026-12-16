@@ -242,7 +242,7 @@ def generate_variations(theses, cli_args):
         logger.info(f"AT THIS STAGE IT IS: {classified_variant}")
         classified_variant = re.sub(r"^\W+", "", classified_variant)
         if classified_variant[-1] not in [".", "!", "?"]:
-            classified_variant = re.sub(r"[\.\?!]?\W+$", "\1", classified_variant)
+            classified_variant = re.sub(r"([\.\?!])?\W+$", r"\1", classified_variant)
 
         # Return the data:
         return classified_variant, classification, comment
@@ -256,7 +256,10 @@ def generate_variations(theses, cli_args):
                 classified_variant_raw = classified_variants[i]
                 classified_variant, classification, comment = classify(classified_variant_raw)
                 # TODO: Remove this debug statement later.
-                logger.info(f"GOT {classified_variant} for {variant}")
+                logger.info(
+                    f"GOT {classified_variant} for {variant}: matches? "
+                    f"{classified_variant.casefold() == variant.casefold()}",
+                )
 
             row = {
                 "model": model,
