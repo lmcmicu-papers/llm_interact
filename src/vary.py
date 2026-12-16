@@ -208,6 +208,12 @@ def generate_variations(theses, cli_args):
     to generate variations for may be customized using: cli_args["models"] and/or
     cli_args["exclude"]
     """
+    csv_filename = cli_args["OUTPUT"]
+    min_sleep_time = cli_args.get("sleep") if cli_args.get("sleep") is not None \
+        else DEFAULT_SLEEP
+    models = [model for model in cli_args["models"] if model not in cli_args["exclude"]]
+    num_variants = cli_args['num_variants']
+
     def classify(classified_variant_raw):
         classified_variant = classified_variant_raw.casefold()
         if matches := re.match(
@@ -268,13 +274,8 @@ def generate_variations(theses, cli_args):
             }
             writer.writerow(row)
 
-    csv_filename = cli_args["OUTPUT"]
-    min_sleep_time = cli_args.get("sleep") if cli_args.get("sleep") is not None \
-        else DEFAULT_SLEEP
-    models = [model for model in cli_args["models"] if model not in cli_args["exclude"]]
-    num_variants = cli_args['num_variants']
     with open(csv_filename, 'w') as csvfile:
-        mediator_type = 'trivial' if cli_args['models'] == ['trivial'] else 'llm'
+        mediator_type = 'trivial' if models == ['trivial'] else 'llm'
         mediator_model = None if mediator_type == 'trivial' else DEFAULT_MEDIATOR_LLM_MODEL
         # A model should not be a mediator for its own kind, so we initialize an alternate to
         # handle those cases:
@@ -364,7 +365,7 @@ def generate_variations(theses, cli_args):
                 )
 
                 # Give the CPU(s) a break (unless we are done):
-                if i != len(cli_args["models"]) and j != len(theses):
+                if i != len(models) and j != len(theses):
                     sleep_time = round(max(min_sleep_time, duration / 10))
                     logger.info(f"Sleeping for {sleep_time}s before moving on to the next thesis.")
                     time.sleep(sleep_time)
