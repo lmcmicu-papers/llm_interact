@@ -18,10 +18,12 @@
 
 import json
 
-# Possible models. Make sure these are all present in the output of the `ollama list` command.
-# To get just the model names run `ollama list|awk '{print $1}'|grep -v "NAME"`.
-# To get just the model ids run `ollama list|awk '{print $2}'|grep -v "ID"`.
-SUPPORTED_MODELS = [
+# Possible ollama models to choose from. Make sure these are all present in the output of
+# the `ollama list` command. To get just the model names run
+# `ollama list|awk '{print $1}'|grep -v "NAME"`.
+# To get just the model ids run
+# `ollama list|awk '{print $2}'|grep -v "ID"`.
+OLLAMA_MODELS = [
     # Cohere's smallest model. TODO: Download it.
     # "command-r7b",
     "trivial",
@@ -38,6 +40,15 @@ SUPPORTED_MODELS = [
     "samantha-mistral",
     "phi4-mini",
     "zephyr",
+]
+
+# See https://platform.claude.com/docs/en/models/overview for the latest available models.
+# Add as many of those as desired here:
+ANTHROPIC_MODELS = [
+    "claude-opus-5-5",
+    "claude-fable-5-2",
+    "claude-sonnet-5-5",
+    "claude-haiku-5-5",
 ]
 
 # The maximum number of lines to keep in the conversation memory:

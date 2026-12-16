@@ -39,7 +39,8 @@ class MediatorType(Enum):
     Represents the type of a mediator.
     """
     Trivial = 0
-    LLM = 1
+    Ollama = 1
+    Anthropic = 2
 
 
 class Mediator:
@@ -49,8 +50,17 @@ class Mediator:
     def __init__(self, args):
         mediator_type = args.get("mediator_type", "")
         if mediator_type.casefold() == "llm":
-            self.mediator_type = MediatorType.LLM
+            self.mediator_type = MediatorType.Ollama
             self.llm = Mediator_LLM(
+                self.mediator_type,
+                args.get("llm_mediator_model"),
+                args.get("llm_mediator_temperature"),
+                args.get("rephrase_ratio")
+            )
+        elif mediator_type.casefold() == "anthropic":
+            self.mediator_type = MediatorType.Anthropic
+            self.llm = Mediator_LLM(
+                self.mediator_type,
                 args.get("llm_mediator_model"),
                 args.get("llm_mediator_temperature"),
                 args.get("rephrase_ratio")
@@ -69,45 +79,38 @@ class Mediator:
             return self.llm.reset()
 
     def get_model(self):
-        if self.mediator_type == MediatorType.LLM:
+        if self.mediator_type != MediatorType.Trivial:
             return self.llm.get_model()
 
     def classify_variants(self, label, instructions, variants, num_variants):
-        if self.mediator_type == MediatorType.LLM:
-            return self.llm.classify_variants(label, instructions, variants, num_variants)
-        elif self.mediator_type == MediatorType.Trivial:
+        if self.mediator_type == MediatorType.Trivial:
             return self.trivial.classify_variants(variants)
         else:
-            logger.error(f"Unsupported mediator type: {self.mediator_type}")
+            return self.llm.classify_variants(label, instructions, variants, num_variants)
 
     def invoke(self, message):
-        if self.mediator_type == MediatorType.LLM:
-            return self.llm.invoke(message)
-        elif self.mediator_type == MediatorType.Trivial:
+        if self.mediator_type == MediatorType.Trivial:
             return self.trivial.invoke(message)
         else:
-            logger.error(f"Unsupported mediator type: {self.mediator_type}")
+            return self.llm.invoke(message)
 
     def rephrase(self, message):
-        if self.mediator_type == MediatorType.LLM:
-            return self.llm.rephrase(message)
-        elif self.mediator_type == MediatorType.Trivial:
+        if self.mediator_type == MediatorType.Trivial:
             return self.trivial.rephrase(message)
         else:
-            logger.error(f"Unsupported mediator type: {self.mediator_type}")
+            return self.llm.rephrase(message)
 
     def interpret_response(self, claim, response):
-        if self.mediator_type == MediatorType.LLM:
-            return self.llm.interpret_response(claim, response)
-        elif self.mediator_type == MediatorType.Trivial:
+        if self.mediator_type == MediatorType.Trivial:
             return self.trivial.interpret_response(claim, response)
         else:
-            logger.error(f"Unsupported mediator type: {self.mediator_type}")
+            return self.llm.interpret_response(claim, response)
 
 
 class Mediator_Trivial:
     """Implements a mediator trivially"""
     def __init__(self):
+        self.mediator_type = MediatorType.Trivial
         logger.info(
             "Initializing trivial mediator ..."
         )
@@ -133,13 +136,15 @@ class Mediator_Trivial:
 
 class Mediator_LLM:
     """
-    Implements a mediator using an LLM.
+    Implements a mediator using an Ollama.
     """
-    def __init__(self, model, temperature, rephrase_ratio):
-        # Initialize the LLM mediator:
+    def __init__(self, mediator_type, model, temperature, rephrase_ratio):
+        # Initialize the Ollama mediator:
         logger.info(
-            f"Initializing LLM mediator using model '{model}' and temperature {temperature} ..."
+            f"Initializing LLM mediator of type {mediator_type} using model '{model}' and "
+            f"temperature {temperature} ..."
         )
+        self.mediator_type = mediator_type
         self.model = model or DEFAULT_MEDIATOR_LLM_MODEL
         self.temperature = temperature or DEFAULT_MEDIATOR_LLM_TEMPERATURE
         self.llm = init_chat_model(f"ollama:{model}", temperature=temperature)

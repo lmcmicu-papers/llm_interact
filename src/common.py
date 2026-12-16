@@ -22,7 +22,7 @@ import signal
 
 from enum import Enum
 
-from global_vars import SUPPORTED_MODELS
+from global_vars import OLLAMA_MODELS
 
 
 logger = logging.getLogger(__name__)
@@ -53,7 +53,7 @@ def random_model(except_model):
     """
     Return one of the supported models, other than `except_model`, at random.
     """
-    models_to_choose_from = [model for model in SUPPORTED_MODELS if model not in (
+    models_to_choose_from = [model for model in OLLAMA_MODELS if model not in (
         "trivial", except_model
     )]
     model = random.choice(models_to_choose_from)

@@ -31,7 +31,7 @@ from pprint import pformat
 from analyze import analyze_survey, analyze_variations
 from direct import directly_interact
 from vary import generate_variations
-from global_vars import SUPPORTED_MODELS, \
+from global_vars import OLLAMA_MODELS, \
     DEFAULT_NUM_PARTICIPANTS, DEFAULT_MEAN, DEFAULT_STD_DEV, \
     DEFAULT_MEDIATOR_LLM_MODEL, DEFAULT_MEDIATOR_LLM_MODEL_ALT, DEFAULT_MEDIATOR_LLM_TEMPERATURE, \
     DEFAULT_REPHRASE_RATIO, DEFAULT_SLEEP, \
@@ -48,7 +48,7 @@ logger = logging.getLogger(__name__)
 
 
 def handle_list_models_args(_args):
-    non_trivial_models = [model for model in SUPPORTED_MODELS if model != "trivial"]
+    non_trivial_models = [model for model in OLLAMA_MODELS if model != "trivial"]
     print(f"{' '.join(non_trivial_models)}")
 
 
@@ -169,7 +169,7 @@ def handle_analyze_variations_args(args):
 
 def handle_interact_args(args):
     logger.info(f"Entering interactive mode with args: {args}")
-    if args.get("MODEL") not in SUPPORTED_MODELS:
+    if args.get("MODEL") not in OLLAMA_MODELS:
         raise Exception(f"Unsupported model '{args.get('MODEL')}'")
 
     model = args["MODEL"]
@@ -248,7 +248,7 @@ def main(args):
     survey_parser.add_argument(
         "--participant-model",
         nargs="?",
-        choices=SUPPORTED_MODELS,
+        choices=OLLAMA_MODELS,
         help=("The model LLM to use for every participant (default: use a random non-trivial "
               " model for every participant)."),
     )
@@ -261,7 +261,7 @@ def main(args):
     survey_parser.add_argument(
         "--llm-mediator-model",
         nargs="?",
-        choices=SUPPORTED_MODELS,
+        choices=OLLAMA_MODELS,
         default=DEFAULT_MEDIATOR_LLM_MODEL,
         help=("The LLM model to use as a mediator (default: "
               f"{DEFAULT_MEDIATOR_LLM_MODEL}, alternate: {DEFAULT_MEDIATOR_LLM_MODEL_ALT}). "
@@ -307,11 +307,11 @@ def main(args):
 
     # The parser for the 'vary' subcommand.
     vary_parser = subparsers.add_parser("vary", help="Generate label variants")
-    nontrivial_models = [model for model in SUPPORTED_MODELS if model != 'trivial']
+    nontrivial_models = [model for model in OLLAMA_MODELS if model != 'trivial']
     vary_parser.add_argument(
         "--models",
         metavar="MODEL",
-        choices=SUPPORTED_MODELS,
+        choices=OLLAMA_MODELS,
         default=nontrivial_models,
         nargs="+",
         help=("A list of the model(s) to use for generating variations "
@@ -320,7 +320,7 @@ def main(args):
     vary_parser.add_argument(
         "--exclude",
         metavar="EXCLUDED_MODEL",
-        choices=SUPPORTED_MODELS,
+        choices=OLLAMA_MODELS,
         default=[],
         nargs="+",
         help=("A list of models that should not be used when generating "
