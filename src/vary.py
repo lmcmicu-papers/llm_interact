@@ -253,6 +253,8 @@ def generate_variations(theses, cli_args):
             if len(classified_variants) > i:
                 classified_variant_raw = classified_variants[i]
                 classified_variant, classification, comment = classify(classified_variant_raw)
+                # TODO: Remove this debig statement later.
+                logger.info(f"GOT {classified_variant} for {variant}")
 
             row = {
                 "model": model,
