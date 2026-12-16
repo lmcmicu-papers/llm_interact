@@ -238,6 +238,8 @@ def generate_variations(theses, cli_args):
         # other than what we would expect at the end of a sentence.
         classified_variant = re.sub(r"^\s*(\d+.\s+)>\s+", r"\1", classified_variant)
         classified_variant = re.sub(r"^\s*>\s+(\d+.\s+)", r"\1", classified_variant)
+        # TODO: Remove this debug statement later.
+        logger.info(f"AT THIS STAGE IT IS: {classified_variant}")
         classified_variant = re.sub(r"^\W+", "", classified_variant)
         if classified_variant[-1] not in [".", "!", "?"]:
             classified_variant = re.sub(r"\W+$", "", classified_variant)
@@ -253,7 +255,7 @@ def generate_variations(theses, cli_args):
             if len(classified_variants) > i:
                 classified_variant_raw = classified_variants[i]
                 classified_variant, classification, comment = classify(classified_variant_raw)
-                # TODO: Remove this debig statement later.
+                # TODO: Remove this debug statement later.
                 logger.info(f"GOT {classified_variant} for {variant}")
 
             row = {
