@@ -242,7 +242,7 @@ def generate_variations(theses, cli_args):
         logger.info(f"AT THIS STAGE IT IS: {classified_variant}")
         classified_variant = re.sub(r"^\W+", "", classified_variant)
         if classified_variant[-1] not in [".", "!", "?"]:
-            classified_variant = re.sub(r"\W+$", "", classified_variant)
+            classified_variant = re.sub(r"[\.\?!]?\W+$", "\1", classified_variant)
 
         # Return the data:
         return classified_variant, classification, comment
