@@ -150,8 +150,7 @@ class Mediator_LLM:
         if self.mediator_type == MediatorType.Ollama:
             self.llm = init_chat_model(f"ollama:{model}", temperature=temperature)
         elif self.mediator_type == MediatorType.Anthropic:
-            from anthropic import Anthropic
-            self.llm = Anthropic(model="claude-opus-5-5")
+            pass
         self.rephrase_ratio = rephrase_ratio or DEFAULT_REPHRASE_RATIO
         self.memory = []
 
@@ -176,6 +175,8 @@ class Mediator_LLM:
                     HumanMessage(message),
                 ])
             elif self.mediator_type == MediatorType.Anthropic:
+                logger.info("INVOKING AN ANTHROPIC CLIENT!!")
+                from anthropic import Anthropic
                 messages = []
                 for record in self.memory:
                     if matches := re.match(r"\*Human\*:(.+)?\*AI\*:(.+?)", record):
@@ -190,8 +191,9 @@ class Mediator_LLM:
                     else:
                         logger.warning(f"Record has illegal format: {record}. Ignoring")
 
-                logger.warning(f"ANTHROPIC MESSAGES ARE: {messages}")
-                response = self.llm.messages.create(
+                messages.append(message)
+                client = Anthropic()
+                response = client.messages.create(
                     max_tokens=1024,
                     system="You are a helpful AI assistant.",
                     messages=messages,

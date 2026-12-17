@@ -282,7 +282,7 @@ def generate_variations(theses, cli_args):
         mediator_alt_model = 'trivial' if mediator_type == 'trivial' \
             else DEFAULT_MEDIATOR_LLM_MODEL_ALT
         mediator = Mediator({
-            "mediator_type": mediator_model if False else "anthropic",
+            "mediator_type": "trivial" if not mediator_model else "anthropic",
             "llm_mediator_model": "claude-opus-5-5",
         })
         mediator_alt = Mediator({
