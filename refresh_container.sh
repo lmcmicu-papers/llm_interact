@@ -40,6 +40,7 @@ fi
 
 docker cp Makefile ${container}:/
 docker cp requirements.txt ${container}:/
+docker cp anthropic.env ${container}:/
 docker cp README.md ${container}:/
 docker cp readme_dirty.sh ${container}:/
 for pyfile in src/*.py
