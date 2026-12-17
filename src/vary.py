@@ -31,7 +31,7 @@ import time
 from common import Timeout, generate_context_message
 from global_vars import MAX_MEMORY, DEFAULT_SLEEP, DEFAULT_VARIER_TEMPERATURE, \
     DEFAULT_MEDIATOR_OLLAMA_MODEL, DEFAULT_MEDIATOR_OLLAMA_MODEL_ALT, \
-    DEFAULT_MEDIATOR_TYPE, OLLAMA_RESPONSE_TIMEOUT
+    OLLAMA_RESPONSE_TIMEOUT
 from mediator import Mediator
 
 
@@ -276,13 +276,20 @@ def generate_variations(theses, cli_args):
             writer.writerow(row)
 
     with open(csv_filename, 'w') as csvfile:
-        # Use an Anthropic mediator:
-        mediator_type = 'trivial' if models == ['trivial'] else DEFAULT_MEDIATOR_TYPE
+        if models == ['trivial']:
+            mediator_type = 'trivial'
+        else:
+            mediator_model = cli_args.get("mediator_model")
+            match mediator_model:
+                case "trivial":
+                    mediator_type = "trivial"
+                case "anthropic":
+                    mediator_type = "anthropic"
+                case _:
+                    mediator_type = "ollama"
 
         # Initialize the mediators:
-        mediator = Mediator({
-            "mediator_type": mediator_type,
-        })
+        mediator = Mediator({"mediator_type": mediator_type})
         # A model should not be a mediator for its own kind, so we initialize an alternate to
         # handle those cases:
         mediator_alt = Mediator({

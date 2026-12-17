@@ -336,6 +336,11 @@ def main(args):
         help="The total number of variations of the given label to generate.",
     )
     vary_parser.add_argument(
+        "--mediator-model",
+        default=DEFAULT_MEDIATOR_OLLAMA_MODEL,
+        help="The mediator to use for classifying variations."
+    )
+    vary_parser.add_argument(
         "--sleep",
         default=DEFAULT_SLEEP,
         metavar='SECONDS',
@@ -551,9 +556,9 @@ def main(args):
     except Exception as exc:
         logger.critical(f"{exc}")
         if args["trace"]:
-            print(traceback.format_exc(), file=sys.stderr)
+            logger.critical(traceback.format_exc(), file=sys.stderr)
         else:
-            print(
+            logger.critical(
                 f"Error: '{exc}' (to show stack trace information use the --trace option)",
                 file=sys.stderr
             )
