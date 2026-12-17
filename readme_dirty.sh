@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 
 ##
-# llm_interact - a handy tool for communicating with Ollama LLM models using Python
+# llm_interact - a handy tool for communicating with LLM models using Python
 # Copyright (C) 2025 Michael E. Cuffaro
 # 
 # This program is free software: you can redistribute it and/or modify
@@ -23,7 +23,7 @@ $ python3 src/interact.py --help
 usage: interact.py [-h]
                    {list-models,conduct-survey,vary,analyze,interact,custom} ...
 
-Interact with LLMs from the Ollama library in various ways
+Interact with LLMs in various ways
 
 positional arguments:
   {list-models,conduct-survey,vary,analyze,interact,custom}

@@ -1,5 +1,5 @@
 ##
-# llm_interact - a handy tool for communicating with Ollama LLM models using Python
+# llm_interact - a handy tool for communicating with LLM models using Python
 # Copyright (C) 2025 Michael E. Cuffaro
 #
 # This program is free software: you can redistribute it and/or modify
@@ -29,8 +29,9 @@ import sys
 import time
 
 from common import Timeout, generate_context_message
-from global_vars import MAX_MEMORY, DEFAULT_SLEEP, DEFAULT_VARIER_LLM_TEMPERATURE, \
-    DEFAULT_MEDIATOR_LLM_MODEL, DEFAULT_MEDIATOR_LLM_MODEL_ALT, LLM_RESPONSE_TIMEOUT
+from global_vars import MAX_MEMORY, DEFAULT_SLEEP, DEFAULT_VARIER_TEMPERATURE, \
+    DEFAULT_MEDIATOR_OLLAMA_MODEL, DEFAULT_MEDIATOR_OLLAMA_MODEL_ALT, \
+    DEFAULT_MEDIATOR_TYPE, OLLAMA_RESPONSE_TIMEOUT
 from mediator import Mediator
 
 
@@ -69,7 +70,7 @@ class Varier:
             self.varier_type = VarierType.LLM
             self.llm = Varier_LLM(
                 varier_model,
-                DEFAULT_VARIER_LLM_TEMPERATURE
+                DEFAULT_VARIER_TEMPERATURE
             )
 
     def reset(self):
@@ -143,7 +144,7 @@ class Varier_LLM:
         )
 
         # Add a timeout:
-        signal.alarm(LLM_RESPONSE_TIMEOUT)
+        signal.alarm(OLLAMA_RESPONSE_TIMEOUT)
 
         response = ""
         try:
@@ -152,7 +153,7 @@ class Varier_LLM:
                 HumanMessage(message),
             ])
         except Timeout:
-            logger.error(f"Timed out after {LLM_RESPONSE_TIMEOUT}s")
+            logger.error(f"Timed out after {OLLAMA_RESPONSE_TIMEOUT}s")
             return response
 
         # Cancel the timeout timer:
@@ -275,20 +276,35 @@ def generate_variations(theses, cli_args):
             writer.writerow(row)
 
     with open(csv_filename, 'w') as csvfile:
-        mediator_type = 'trivial' if models == ['trivial'] else 'llm'
-        mediator_model = None if mediator_type == 'trivial' else DEFAULT_MEDIATOR_LLM_MODEL
+        # Use an Anthropic mediator:
+        mediator_type = 'trivial' if models == ['trivial'] else DEFAULT_MEDIATOR_TYPE
+
         # A model should not be a mediator for its own kind, so we initialize an alternate to
         # handle those cases:
-        mediator_alt_model = 'trivial' if mediator_type == 'trivial' \
-            else DEFAULT_MEDIATOR_LLM_MODEL_ALT
+        if mediator_type == 'trivial':
+            mediator_model = 'trivial'
+            mediator_alt_type = 'trivial'
+            mediator_alt_model = 'trivial'
+        elif mediator_type == "anthropic":
+            mediator_model = None
+            mediator_alt_type = "ollama"
+            mediator_alt_model = DEFAULT_MEDIATOR_OLLAMA_MODEL
+        else:
+            mediator_model = DEFAULT_MEDIATOR_OLLAMA_MODEL
+            mediator_alt_type = "ollama"
+            mediator_alt_model = DEFAULT_MEDIATOR_OLLAMA_MODEL_ALT
+
+        # Initialize the mediators:
         mediator = Mediator({
-            "mediator_type": "trivial" if not mediator_model else "anthropic",
-            "llm_mediator_model": "claude-opus-5-5",
+            "mediator_type": mediator_type,
+            "llm_mediator_model": mediator_model,
         })
         mediator_alt = Mediator({
-            "mediator_type": mediator_type,
+            "mediator_type": mediator_alt_type,
             "llm_mediator_model": mediator_alt_model
         })
+
+        # Vary the theses:
         writer = None
         for i, model in enumerate(models):
             # Initialize a mediator using this model:

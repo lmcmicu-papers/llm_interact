@@ -1,5 +1,5 @@
 ##
-# llm_interact - a handy tool for communicating with Ollama LLM models using Python
+# llm_interact - a handy tool for communicating with LLM models using Python
 # Copyright (C) 2025 Michael E. Cuffaro
 #
 # This program is free software: you can redistribute it and/or modify
@@ -43,7 +43,8 @@ OLLAMA_MODELS = [
 ]
 
 # See https://platform.claude.com/docs/en/models/overview for the latest available models.
-# Add as many of those as desired here:
+# Add as many of those as desired here. Nothing special needs to be done on our side to
+# support them as long as they exist and use the same API.
 ANTHROPIC_MODELS = [
     "claude-opus-5-5",
     "claude-fable-5-2",
@@ -75,12 +76,13 @@ DEFAULT_MEAN = 0.6
 # each participant's temperature:
 DEFAULT_STD_DEV = 0.2
 
-DEFAULT_MEDIATOR_LLM_MODEL = "llama3.1"
-DEFAULT_MEDIATOR_LLM_MODEL_ALT = "mistral"
+DEFAULT_MEDIATOR_TYPE = "anthropic"
+DEFAULT_MEDIATOR_OLLAMA_MODEL = "llama3.1"
+DEFAULT_MEDIATOR_OLLAMA_MODEL_ALT = "mistral"
 
 # See https://markaicode.com/ollama-temperature-parameter-tuning-guide/
-DEFAULT_MEDIATOR_LLM_TEMPERATURE = 0.0
-DEFAULT_VARIER_LLM_TEMPERATURE = 0.6
+DEFAULT_MEDIATOR_TEMPERATURE = 0.0
+DEFAULT_VARIER_TEMPERATURE = 0.6
 
 # The default proportion of sentences that should be rephrased by the mediator before being
 # submitted to a participant:
@@ -89,8 +91,11 @@ DEFAULT_REPHRASE_RATIO = 0.9
 # Default number of seconds to sleep after surveying a participant:
 DEFAULT_SLEEP = 60
 
-# Maximum number of seconds to wait for a response from an LLM:
-LLM_RESPONSE_TIMEOUT = round(60 * 60 * 5)
+# Maximum number of seconds to wait for a response from an Ollama LLM:
+OLLAMA_RESPONSE_TIMEOUT = round(60 * 60 * 5)
+
+# Maximum number of seconds to wait for a response from an Anthropic LLM:
+ANTHROPIC_RESPONSE_TIMEOUT = 300
 
 # The default logfile name will be one of these prefixes followed by the extension 'log':
 DEFAULT_SURVEY_LOGFILE_PREFIX = "survey"

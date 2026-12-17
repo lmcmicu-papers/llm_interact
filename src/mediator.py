@@ -1,5 +1,5 @@
 ##
-# llm_interact - a handy tool for communicating with Ollama LLM models using Python
+# llm_interact - a handy tool for communicating with LLM models using Python
 # Copyright (C) 2025 Michael E. Cuffaro
 #
 # This program is free software: you can redistribute it and/or modify
@@ -19,17 +19,12 @@
 import logging
 import random
 import re
-import signal
 import sys
 
 from textwrap import indent
 from enum import Enum
-from langchain.chat_models import init_chat_model
-from langchain.messages import HumanMessage, SystemMessage
 
-from common import ResponseCode, Timeout, generate_context_message
-from global_vars import DEFAULT_MEDIATOR_LLM_TEMPERATURE, DEFAULT_MEDIATOR_LLM_MODEL, \
-    DEFAULT_REPHRASE_RATIO, MAX_MEMORY, LLM_RESPONSE_TIMEOUT
+from common import ResponseCode
 
 logger = logging.getLogger(__name__)
 
@@ -49,28 +44,13 @@ class Mediator:
     """
     def __init__(self, args):
         mediator_type = args.get("mediator_type", "")
-        if mediator_type.casefold() == "llm":
-            self.mediator_type = MediatorType.Ollama
-            self.llm = Mediator_LLM(
-                self.mediator_type,
-                args.get("llm_mediator_model"),
-                args.get("llm_mediator_temperature"),
-                args.get("rephrase_ratio")
-            )
-        elif mediator_type.casefold() == "anthropic":
-            self.mediator_type = MediatorType.Anthropic
-            self.llm = Mediator_LLM(
-                self.mediator_type,
-                args.get("llm_mediator_model"),
-                args.get("llm_mediator_temperature"),
-                args.get("rephrase_ratio")
-            )
-        elif mediator_type.casefold() == "trivial":
+        if mediator_type.casefold() == "trivial":
             self.mediator_type = MediatorType.Trivial
             self.trivial = Mediator_Trivial()
         else:
-            logger.error(f"Unsupported mediator type: {mediator_type}")
-            return None
+            # The specific type of LLM will be determined by the constructor for Mediator_LLM()
+            self.llm = Mediator_LLM(args)
+            self.mediator_type = self.llm.mediator_type
 
     def reset(self):
         if self.mediator_type == MediatorType.Trivial:
@@ -136,95 +116,25 @@ class Mediator_Trivial:
 
 class Mediator_LLM:
     """
-    Implements a mediator using an Ollama.
+    Implements a mediator using an LLM.
     """
-    def __init__(self, mediator_type, model, temperature, rephrase_ratio):
-        # Initialize the Ollama mediator:
-        logger.info(
-            f"Initializing LLM mediator of type {mediator_type} using model '{model}' and "
-            f"temperature {temperature} ..."
-        )
-        self.mediator_type = mediator_type
-        self.model = model or DEFAULT_MEDIATOR_LLM_MODEL
-        self.temperature = temperature or DEFAULT_MEDIATOR_LLM_TEMPERATURE
-        if self.mediator_type == MediatorType.Ollama:
-            self.llm = init_chat_model(f"ollama:{model}", temperature=temperature)
-        elif self.mediator_type == MediatorType.Anthropic:
-            pass
-        self.rephrase_ratio = rephrase_ratio or DEFAULT_REPHRASE_RATIO
-        self.memory = []
+    def __init__(self, args):
+        mediator_type = args.get("mediator_type", "")
+        if mediator_type.casefold() == "ollama":
+            # By deferring the import the ollama dependency effectively becomes optional:
+            from mediator_ollama import Mediator_Ollama
 
-    def get_model(self):
-        return self.model
+            self.mediator_type = MediatorType.Ollama
+            self.llm = Mediator_Ollama(args)
+        elif mediator_type.casefold() == "anthropic":
+            # By deferring the import the anthropic dependency effectively becomes optional:
+            from mediator_anthropic import Mediator_Anthropic
 
-    def get_temperature(self):
-        return self.temperature
-
-    def reset(self):
-        self.memory = []
-
-    def invoke(self, message):
-        # Add a timeout:
-        signal.alarm(LLM_RESPONSE_TIMEOUT)
-
-        response = ""
-        try:
-            if self.mediator_type == MediatorType.Ollama:
-                response = self.llm.invoke([
-                    SystemMessage(generate_context_message(self.memory)),
-                    HumanMessage(message),
-                ])
-            elif self.mediator_type == MediatorType.Anthropic:
-                logger.info("INVOKING AN ANTHROPIC CLIENT!!")
-                from anthropic import Anthropic
-                messages = []
-                for record in self.memory:
-                    if matches := re.match(r"\*Human\*:(.+)?\*AI\*:(.+?)", record):
-                        messages.append({
-                            "role": "user",
-                            "content": matches[1],
-                        })
-                        messages.append({
-                            "role": "assistant",
-                            "content": matches[2],
-                        })
-                    else:
-                        logger.warning(f"Record has illegal format: {record}. Ignoring")
-
-                # logger.info(f"MESSAGES: {messages}")
-
-                messages.append({
-                    "role": "user",
-                    "content": message,
-                })
-                client = Anthropic()
-                response = client.messages.create(
-                    max_tokens=1024,
-                    system="You are a helpful AI assistant.",
-                    messages=messages,
-                    model="claude-opus-5-5"
-                )
-        except Timeout:
-            logger.error(f"Timed out after {LLM_RESPONSE_TIMEOUT}s")
-            return response
-
-        # Cancel the timeout timer:
-        signal.alarm(0)
-
-        # Remove any enclosing quotes:
-        response = response.content.strip("'").strip('"')
-
-        # Commit the new response to memory, truncating the existing memory first if we have
-        # hit the limit of MAX_MEMORY:
-        self.memory = self.memory[-MAX_MEMORY + 1:]
-        self.memory.append(f"*Human*: {message}\n*AI*: {response}")
-        if len(self.memory) >= MAX_MEMORY:
-            logger.warning(
-                f"Exceeded memory limit for this LLM. Forgetting what happened {MAX_MEMORY} "
-                "rounds of interaction ago."
-            )
-
-        return response
+            self.mediator_type = MediatorType.Anthropic
+            self.llm = Mediator_Anthropic(args)
+        else:
+            logger.error(f"Unsupported mediator type: {mediator_type}")
+            return None
 
     def classify_variants(self, label, instructions, variants, num_variants):
         with open("data/mediator_prune_message.txt") as fp:
@@ -287,3 +197,16 @@ class Mediator_LLM:
                 return ResponseCode.Other
             else:
                 return ResponseCode.Unrecognized
+
+    def get_model(self):
+        return self.llm.get_model()
+
+    def get_temperature(self):
+        if self.mediator_type == MediatorType.Ollama:
+            return self.llm.get_temperature()
+
+    def reset(self):
+        self.llm.reset()
+
+    def invoke(self, message):
+        return self.llm.invoke(message)

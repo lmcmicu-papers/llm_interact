@@ -1,5 +1,5 @@
 ##
-# llm_interact - a handy tool for communicating with Ollama LLM models using Python
+# llm_interact - a handy tool for communicating with LLM models using Python
 # Copyright (C) 2025 Michael E. Cuffaro
 #
 # This program is free software: you can redistribute it and/or modify
@@ -33,8 +33,8 @@ from direct import directly_interact
 from vary import generate_variations
 from global_vars import OLLAMA_MODELS, \
     DEFAULT_NUM_PARTICIPANTS, DEFAULT_MEAN, DEFAULT_STD_DEV, \
-    DEFAULT_MEDIATOR_LLM_MODEL, DEFAULT_MEDIATOR_LLM_MODEL_ALT, DEFAULT_MEDIATOR_LLM_TEMPERATURE, \
-    DEFAULT_REPHRASE_RATIO, DEFAULT_SLEEP, \
+    DEFAULT_MEDIATOR_OLLAMA_MODEL, DEFAULT_MEDIATOR_OLLAMA_MODEL_ALT, \
+    DEFAULT_MEDIATOR_TEMPERATURE, DEFAULT_REPHRASE_RATIO, DEFAULT_SLEEP, \
     DEFAULT_SURVEY_LOGFILE_PREFIX, DEFAULT_VARIATIONS_LOGFILE_PREFIX, \
     DEFAULT_INTERACT_LOGFILE_PREFIX, DEFAULT_CUSTOM_LOGFILE_PREFIX, \
     DEFAULT_ANALYZE_VARIATIONS_LOGFILE_PREFIX, DEFAULT_ANALYZE_SURVEY_LOGFILE_PREFIX, \
@@ -66,7 +66,9 @@ def handle_survey_args(args):
     if args["rephrase_ratio"] < 0 or args["rephrase_ratio"] > 1:
         raise Exception("Rephrase ratio must be a number in between zero and one.")
 
-    if args["mediator_type"] == "llm" and args["participant_model"] == args["llm_mediator_model"]:
+    if (args["mediator_type"] == "ollama" and (
+            args["participant_model"] == args["llm_mediator_model"]
+    )):
         raise Exception("The participant model and mediator model cannot be the same.")
 
     csv_filename = args["OUTPUT"]
@@ -196,7 +198,7 @@ def handle_custom_args(args):
 
 def main(args):
     parser = ArgumentParser(
-        description="Interact with LLMs from the Ollama library in various ways"
+        description="Interact with LLMs in various ways"
     )
     subparsers = parser.add_subparsers(
         required=True,
@@ -262,17 +264,17 @@ def main(args):
         "--llm-mediator-model",
         nargs="?",
         choices=OLLAMA_MODELS,
-        default=DEFAULT_MEDIATOR_LLM_MODEL,
+        default=DEFAULT_MEDIATOR_OLLAMA_MODEL,
         help=("The LLM model to use as a mediator (default: "
-              f"{DEFAULT_MEDIATOR_LLM_MODEL}, alternate: {DEFAULT_MEDIATOR_LLM_MODEL_ALT}). "
+              f"{DEFAULT_MEDIATOR_OLLAMA_MODEL}, alternate: {DEFAULT_MEDIATOR_OLLAMA_MODEL_ALT}). "
               "Only applicable to mediators of type 'llm'"),
     )
     survey_parser.add_argument(
         "--llm-mediator-temperature",
         type=float,
-        default=DEFAULT_MEDIATOR_LLM_TEMPERATURE,
+        default=DEFAULT_MEDIATOR_TEMPERATURE,
         help=("The temperature of the mediator (default "
-              f"{DEFAULT_MEDIATOR_LLM_TEMPERATURE}). "
+              f"{DEFAULT_MEDIATOR_TEMPERATURE}). "
               "Only applicable to mediators of type 'llm'"),
     )
     survey_parser.add_argument(

@@ -32,7 +32,7 @@ To see the command line options for `interact.py`, run:
 	usage: interact.py [-h]
 	                   {list-models,conduct-survey,vary,analyze,interact,custom} ...
 	
-	Interact with LLMs from the Ollama library in various ways
+	Interact with LLMs in various ways
 	
 	positional arguments:
 	  {list-models,conduct-survey,vary,analyze,interact,custom}

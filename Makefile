@@ -1,5 +1,5 @@
 ##
-# llm_interact - a handy tool for communicating with Ollama LLM models using Python
+# llm_interact - a handy tool for communicating with LLM models using Python
 # Copyright (C) 2025 Michael E. Cuffaro
 # 
 # This program is free software: you can redistribute it and/or modify
@@ -17,7 +17,7 @@
 ##
 
 # Needed for the ANTHROPIC_API_KEY
-include anthropic.env
+# include anthropic.env
 
 MAKEFLAGS += --warn-undefined-variables
 SHELL := bash
