@@ -299,10 +299,11 @@ def generate_variations(theses, cli_args):
             "mediator_type": mediator_type,
             "llm_mediator_model": mediator_model,
         })
-        mediator_alt = Mediator({
-            "mediator_type": mediator_alt_type,
-            "llm_mediator_model": mediator_alt_model
-        })
+        # mediator_alt = Mediator({
+        #     "mediator_type": mediator_alt_type,
+        #     "llm_mediator_model": mediator_alt_model
+        # })
+        mediator_alt = None
 
         # Vary the theses:
         writer = None
