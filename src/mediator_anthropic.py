@@ -21,6 +21,7 @@ import re
 import signal
 
 from anthropic import Anthropic
+from pprint import pformat
 
 from common import Timeout
 from global_vars import ANTHROPIC_RESPONSE_TIMEOUT, MAX_MEMORY, DEFAULT_REPHRASE_RATIO
@@ -91,7 +92,7 @@ class Mediator_Anthropic:
 
         # TODO: You are here.
 
-        print(f"THE RESPONSE IS: {response}")
+        logger.info(f"THE RESPONSE IS: {pformat(response)}")
 
         # Remove any enclosing quotes:
         response = response.content.strip("'").strip('"')
