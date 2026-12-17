@@ -45,9 +45,11 @@ docker cp README.md ${container}:/
 docker cp readme_dirty.sh ${container}:/
 for pyfile in src/*.py
 do
+  echo "docker cp $pyfile ${container}:/src/"
   docker cp $pyfile ${container}:/src/
 done
 for datafile in data/*
 do
+  echo "docker cp $datafile ${container}:/data/"
   docker cp $datafile ${container}:/data/
 done
