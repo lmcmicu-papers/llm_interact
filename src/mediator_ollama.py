@@ -36,8 +36,8 @@ class Mediator_Ollama:
     """
     def __init__(self, args):
         # Collect the arguments and initialize the Ollama mediator:
-        model = args.get("llm_mediator_model"),
-        temperature = args.get("llm_mediator_temperature"),
+        model = args.get("llm_mediator_model")
+        temperature = args.get("llm_mediator_temperature")
         rephrase_ratio = args.get("rephrase_ratio")
         logger.info(
             f"Initializing LLM mediator of type Ollama using model '{model}', "
