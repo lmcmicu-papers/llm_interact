@@ -191,7 +191,12 @@ class Mediator_LLM:
                     else:
                         logger.warning(f"Record has illegal format: {record}. Ignoring")
 
-                messages.append(message)
+                # logger.info(f"MESSAGES: {messages}")
+
+                messages.append({
+                    "role": "user",
+                    "content": message,
+                })
                 client = Anthropic()
                 response = client.messages.create(
                     max_tokens=1024,
