@@ -31,7 +31,7 @@ import time
 from common import Timeout, generate_context_message
 from global_vars import MAX_MEMORY, DEFAULT_SLEEP, DEFAULT_VARIER_LLM_TEMPERATURE, \
     DEFAULT_MEDIATOR_LLM_MODEL, DEFAULT_MEDIATOR_LLM_MODEL_ALT, LLM_RESPONSE_TIMEOUT
-from mediator import Mediator, MediatorType
+from mediator import Mediator
 
 
 logger = logging.getLogger(__name__)
@@ -282,7 +282,7 @@ def generate_variations(theses, cli_args):
         mediator_alt_model = 'trivial' if mediator_type == 'trivial' \
             else DEFAULT_MEDIATOR_LLM_MODEL_ALT
         mediator = Mediator({
-            "mediator_type": MediatorType.Anthropic,
+            "mediator_type": mediator_model if False else "anthropic",
             "llm_mediator_model": "claude-opus-5-5",
         })
         mediator_alt = Mediator({
