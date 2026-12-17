@@ -147,7 +147,11 @@ class Mediator_LLM:
         self.mediator_type = mediator_type
         self.model = model or DEFAULT_MEDIATOR_LLM_MODEL
         self.temperature = temperature or DEFAULT_MEDIATOR_LLM_TEMPERATURE
-        self.llm = init_chat_model(f"ollama:{model}", temperature=temperature)
+        if self.mediator_type == MediatorType.Ollama:
+            self.llm = init_chat_model(f"ollama:{model}", temperature=temperature)
+        elif self.mediator_type == MediatorType.Anthropic:
+            from anthropic import Anthropic
+            self.llm = Anthropic(model="claude-opus-5-5")
         self.rephrase_ratio = rephrase_ratio or DEFAULT_REPHRASE_RATIO
         self.memory = []
 
@@ -166,10 +170,33 @@ class Mediator_LLM:
 
         response = ""
         try:
-            response = self.llm.invoke([
-                SystemMessage(generate_context_message(self.memory)),
-                HumanMessage(message),
-            ])
+            if self.mediator_type == MediatorType.Ollama:
+                response = self.llm.invoke([
+                    SystemMessage(generate_context_message(self.memory)),
+                    HumanMessage(message),
+                ])
+            elif self.mediator_type == MediatorType.Anthropic:
+                messages = []
+                for record in self.memory:
+                    if matches := re.match(r"\*Human\*:(.+)?\*AI\*:(.+?)", record):
+                        messages.append({
+                            "role": "user",
+                            "content": matches[1],
+                        })
+                        messages.append({
+                            "role": "assistant",
+                            "content": matches[2],
+                        })
+                    else:
+                        logger.warning(f"Record has illegal format: {record}. Ignoring")
+
+                logger.warning(f"ANTHROPIC MESSAGES ARE: {messages}")
+                response = self.llm.messages.create(
+                    max_tokens=1024,
+                    system="You are a helpful AI assistant.",
+                    messages=messages,
+                    model="claude-opus-5-5"
+                )
         except Timeout:
             logger.error(f"Timed out after {LLM_RESPONSE_TIMEOUT}s")
             return response
