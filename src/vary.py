@@ -279,31 +279,18 @@ def generate_variations(theses, cli_args):
         # Use an Anthropic mediator:
         mediator_type = 'trivial' if models == ['trivial'] else DEFAULT_MEDIATOR_TYPE
 
-        # A model should not be a mediator for its own kind, so we initialize an alternate to
-        # handle those cases:
-        if mediator_type == 'trivial':
-            mediator_model = 'trivial'
-            mediator_alt_type = 'trivial'
-            mediator_alt_model = 'trivial'
-        elif mediator_type == "anthropic":
-            mediator_model = None
-            mediator_alt_type = "ollama"
-            mediator_alt_model = DEFAULT_MEDIATOR_OLLAMA_MODEL
-        else:
-            mediator_model = DEFAULT_MEDIATOR_OLLAMA_MODEL
-            mediator_alt_type = "ollama"
-            mediator_alt_model = DEFAULT_MEDIATOR_OLLAMA_MODEL_ALT
-
         # Initialize the mediators:
         mediator = Mediator({
             "mediator_type": mediator_type,
-            "llm_mediator_model": mediator_model,
         })
-        # mediator_alt = Mediator({
-        #     "mediator_type": mediator_alt_type,
-        #     "llm_mediator_model": mediator_alt_model
-        # })
-        mediator_alt = None
+        # A model should not be a mediator for its own kind, so we initialize an alternate to
+        # handle those cases:
+        mediator_alt = Mediator({
+            "mediator_type": "trivial" if mediator_type == "trivial" else "ollama",
+            "llm_mediator_model": DEFAULT_MEDIATOR_OLLAMA_MODEL_ALT if (
+                mediator_type == "ollama"
+            ) else DEFAULT_MEDIATOR_OLLAMA_MODEL,
+        })
 
         # Vary the theses:
         writer = None
