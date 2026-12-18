@@ -22,20 +22,11 @@ import re
 import sys
 
 from textwrap import indent
-from enum import Enum
 
-from common import ResponseCode
+from common import AgentType, ResponseCode
+from global_vars import DEFAULT_MEDIATOR_TYPE, DEFAULT_REPHRASE_RATIO
 
 logger = logging.getLogger(__name__)
-
-
-class MediatorType(Enum):
-    """
-    Represents the type of a mediator.
-    """
-    Trivial = 0
-    Ollama = 1
-    Anthropic = 2
 
 
 class Mediator:
@@ -45,7 +36,7 @@ class Mediator:
     def __init__(self, args):
         mediator_type = args.get("mediator_type", "")
         if mediator_type.casefold() == "trivial":
-            self.mediator_type = MediatorType.Trivial
+            self.mediator_type = AgentType.Trivial
             self.trivial = Mediator_Trivial()
         else:
             # The specific type of LLM will be determined by the constructor for Mediator_LLM()
@@ -53,35 +44,35 @@ class Mediator:
             self.mediator_type = self.llm.mediator_type
 
     def reset(self):
-        if self.mediator_type == MediatorType.Trivial:
+        if self.mediator_type == AgentType.Trivial:
             return self.trivial.reset()
         else:
             return self.llm.reset()
 
     def get_model(self):
-        if self.mediator_type != MediatorType.Trivial:
+        if self.mediator_type != AgentType.Trivial:
             return self.llm.get_model()
 
     def classify_variants(self, label, instructions, variants, num_variants):
-        if self.mediator_type == MediatorType.Trivial:
+        if self.mediator_type == AgentType.Trivial:
             return self.trivial.classify_variants(variants)
         else:
             return self.llm.classify_variants(label, instructions, variants, num_variants)
 
     def invoke(self, message):
-        if self.mediator_type == MediatorType.Trivial:
+        if self.mediator_type == AgentType.Trivial:
             return self.trivial.invoke(message)
         else:
             return self.llm.invoke(message)
 
     def rephrase(self, message):
-        if self.mediator_type == MediatorType.Trivial:
+        if self.mediator_type == AgentType.Trivial:
             return self.trivial.rephrase(message)
         else:
             return self.llm.rephrase(message)
 
     def interpret_response(self, claim, response):
-        if self.mediator_type == MediatorType.Trivial:
+        if self.mediator_type == AgentType.Trivial:
             return self.trivial.interpret_response(claim, response)
         else:
             return self.llm.interpret_response(claim, response)
@@ -90,7 +81,7 @@ class Mediator:
 class Mediator_Trivial:
     """Implements a mediator trivially"""
     def __init__(self):
-        self.mediator_type = MediatorType.Trivial
+        self.mediator_type = AgentType.Trivial
         logger.info(
             "Initializing trivial mediator ..."
         )
@@ -119,21 +110,27 @@ class Mediator_LLM:
     Implements a mediator using an LLM.
     """
     def __init__(self, args):
-        mediator_type = args.get("mediator_type", "")
-        if mediator_type.casefold() == "ollama":
+        self.rephrase_ratio = args.get("rephrase_ratio", DEFAULT_REPHRASE_RATIO)
+        mediator_str_type = args.get("mediator_type", DEFAULT_MEDIATOR_TYPE).casefold()
+        if mediator_str_type == "ollama":
             # By deferring the import the ollama dependency effectively becomes optional:
-            from mediator_ollama import Mediator_Ollama
+            from agent_ollama import OllamaAgent
 
-            self.mediator_type = MediatorType.Ollama
-            self.llm = Mediator_Ollama(args)
-        elif mediator_type.casefold() == "anthropic":
+            self.mediator_type = AgentType.Ollama
+            # We need to rename some arguments:
+            args["model"] = args.get("llm_mediator_model")
+            args["temperature"] = args.get("llm_mediator_temperature")
+            self.llm = OllamaAgent(args)
+            self.model = self.llm.model
+        elif mediator_str_type == "anthropic":
             # By deferring the import the anthropic dependency effectively becomes optional:
-            from mediator_anthropic import Mediator_Anthropic
+            from agent_anthropic import AnthropicAgent
 
-            self.mediator_type = MediatorType.Anthropic
-            self.llm = Mediator_Anthropic(args)
+            self.mediator_type = AgentType.Anthropic
+            self.llm = AnthropicAgent(args)
+            self.model = self.llm.model
         else:
-            logger.error(f"Unsupported mediator type: {mediator_type}")
+            logger.error(f"Unsupported mediator type: {mediator_str_type}")
             return None
 
     def classify_variants(self, label, instructions, variants, num_variants):
@@ -202,7 +199,7 @@ class Mediator_LLM:
         return self.llm.get_model()
 
     def get_temperature(self):
-        if self.mediator_type == MediatorType.Ollama:
+        if self.mediator_type == AgentType.Ollama:
             return self.llm.get_temperature()
 
     def reset(self):

@@ -22,26 +22,23 @@ import signal
 from anthropic import Anthropic
 from copy import copy
 
-from common import Timeout
-from global_vars import ANTHROPIC_RESPONSE_TIMEOUT, MAX_MEMORY, DEFAULT_REPHRASE_RATIO
-from mediator import MediatorType
+from common import AgentType, Timeout
+from global_vars import ANTHROPIC_RESPONSE_TIMEOUT, MAX_MEMORY
 from pprint import pformat
 
 logger = logging.getLogger(__name__)
 
 
-class Mediator_Anthropic:
+class AnthropicAgent:
     """
     Implements a mediator using an Anthropic LLM.
     """
     def __init__(self, args):
         # Collect the arguments and initialize the mediator:
-        rephrase_ratio = args.get("rephrase_ratio") or DEFAULT_REPHRASE_RATIO
         logger.info(
-            f"Initializing LLM mediator of type Anthropic with rephrase ratio {rephrase_ratio} ..."
+            "Initializing LLM agent of type Anthropic."
         )
-        self.mediator_type = MediatorType.Anthropic
-        self.rephrase_ratio = rephrase_ratio
+        self.agent_type = AgentType.Anthropic
         self.memory = []
 
     def get_model(self):

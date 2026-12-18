@@ -49,6 +49,12 @@ class ResponseCode(Enum):
     Unrecognized = 5
 
 
+class AgentType(Enum):
+    Trivial = 0
+    Ollama = 1
+    Anthropic = 2
+
+
 def random_model(except_model):
     """
     Return one of the supported models, other than `except_model`, at random.

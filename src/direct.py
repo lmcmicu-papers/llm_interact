@@ -137,7 +137,7 @@ def directly_interact(model, temperature, transient):
         logger.info(f"Received response from {model} (the full log will be recorded later).")
         print(response)
         if not transient:
-            conversation_so_far.append(f"*Human*: {message}\n*AI*: {response}")
+            conversation_so_far.append(f"*Human*: {message}\n*Assistant*: {response}")
         print("\n[What would you like to say now?]")
 
     conversation_log = '\n'.join(conversation_so_far)

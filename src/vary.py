@@ -165,7 +165,7 @@ class Varier_LLM:
         # Commit the new response to memory, truncating the existing memory first if we have
         # hit the limit of MAX_MEMORY:
         self.memory = self.memory[-MAX_MEMORY + 1:]
-        self.memory.append(f"*Human*: {message}\n*AI*: {response}")
+        self.memory.append(f"*Human*: {message}\n*Assistant*: {response}")
         logger.info(
             f"Received a response from varier {self.model}: {response}"
         )

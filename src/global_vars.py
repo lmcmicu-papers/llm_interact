@@ -76,7 +76,7 @@ DEFAULT_MEAN = 0.6
 # each participant's temperature:
 DEFAULT_STD_DEV = 0.2
 
-DEFAULT_MEDIATOR_TYPE = "anthropic"
+DEFAULT_MEDIATOR_TYPE = "ollama"
 DEFAULT_MEDIATOR_OLLAMA_MODEL = "llama3.1"
 DEFAULT_MEDIATOR_OLLAMA_MODEL_ALT = "mistral"
 

@@ -22,31 +22,26 @@ import signal
 from langchain.chat_models import init_chat_model
 from langchain.messages import HumanMessage, SystemMessage
 
-from common import Timeout, generate_context_message
+from common import AgentType, Timeout, generate_context_message
 from global_vars import DEFAULT_MEDIATOR_TEMPERATURE, DEFAULT_MEDIATOR_OLLAMA_MODEL, \
-    DEFAULT_REPHRASE_RATIO, MAX_MEMORY, OLLAMA_RESPONSE_TIMEOUT
-from mediator import MediatorType
+    MAX_MEMORY, OLLAMA_RESPONSE_TIMEOUT
 
 logger = logging.getLogger(__name__)
 
 
-class Mediator_Ollama:
+class OllamaAgent:
     """
-    Implements a mediator using an Ollama LLM.
+    Implements an agent using an Ollama LLM.
     """
     def __init__(self, args):
-        # Collect the arguments and initialize the Ollama mediator:
-        model = args.get("llm_mediator_model")
-        temperature = args.get("llm_mediator_temperature")
-        rephrase_ratio = args.get("rephrase_ratio")
-        self.mediator_type = MediatorType.Ollama
-        self.model = model or DEFAULT_MEDIATOR_OLLAMA_MODEL
-        self.temperature = temperature or DEFAULT_MEDIATOR_TEMPERATURE
-        self.rephrase_ratio = rephrase_ratio or DEFAULT_REPHRASE_RATIO
+        # Collect the arguments and initialize the OllamaAgent:
+        self.agent_type = AgentType.Ollama
+        self.model = args.get("model") or DEFAULT_MEDIATOR_OLLAMA_MODEL
+        self.temperature = args.get("temperature") or DEFAULT_MEDIATOR_TEMPERATURE
         self.memory = []
         logger.info(
-            f"Initializing LLM mediator of type Ollama using model '{self.model}', "
-            f"temperature {self.temperature}, and rephrase ratio {self.rephrase_ratio} ..."
+            f"Initializing LLM Agent of type Ollama using model '{self.model}' and "
+            f"temperature {self.temperature}."
         )
         self.client = init_chat_model(f"ollama:{self.model}", temperature=self.temperature)
 
@@ -65,8 +60,9 @@ class Mediator_Ollama:
 
         response = ""
         try:
+            all_memory = '\n'.join(self.memory)
             response = self.client.invoke([
-                SystemMessage(generate_context_message(self.memory)),
+                SystemMessage(generate_context_message(all_memory)),
                 HumanMessage(message),
             ])
         except Timeout:
@@ -82,7 +78,8 @@ class Mediator_Ollama:
         # Commit the new response to memory, truncating the existing memory first if we have
         # hit the limit of MAX_MEMORY:
         self.memory = self.memory[-MAX_MEMORY + 1:]
-        self.memory.append(f"*Human*: {message}\n*AI*: {response}")
+        self.memory.append(f"*Human*: {message}")
+        self.memory.append(f"*Assistant*: {response}")
         if len(self.memory) >= MAX_MEMORY:
             logger.warning(
                 f"Exceeded memory limit for this LLM. Forgetting what happened {MAX_MEMORY} "
