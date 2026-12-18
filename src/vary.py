@@ -198,8 +198,12 @@ class Varier_LLM:
         )
         response = self.invoke(thesis)
 
-        # Split the response by newline and return all the lines that have word characters in them:
-        return [line for line in response.split('\n') if not re.fullmatch(r"[^\w]*", line)]
+        # Split the response by newline and filter out lines without any word characters in them:
+        variations = [line for line in response.split('\n') if not re.fullmatch(r"[^\w]*", line)]
+        # Filter out lines that do not begin with a number as well:
+        variations = [line for line in variations if not re.match(r"^\s*\d+", line)]
+
+        return variations
 
 
 def generate_variations(theses, cli_args):
