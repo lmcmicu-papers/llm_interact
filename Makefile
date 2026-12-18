@@ -33,10 +33,13 @@ variations.db: variations.csv
 
 variations.csv:
 	test -f $@ && mv -f $@ $@.$$(date +%s) || true
-	python3 src/interact.py vary --num-variants 100 \
+	# For an anthropic mediator use `--mediator-model anthropic`
+	python3 src/interact.py vary \
+		--num-variants 25 \
 		--models llama3.1 mistral llama3.2 pshohel/gemini-3-pro-preview deepseek-r1 \
-		--mediator-model anthropic \
-		--logfile vary.log --trace $< $@
+		--logfile vary.log \
+		--trace $< $@ \
+		--mediator-model llama3.1
 
 # Build a database of responses to a questionnaire:
 
