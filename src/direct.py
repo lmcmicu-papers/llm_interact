@@ -16,7 +16,6 @@
 # along with this program.  If not, see <https://www.gnu.org/licenses/>.
 ##
 
-import logging
 import re
 import sys
 
@@ -26,18 +25,17 @@ from agent_anthropic import AnthropicAgent
 from agent_ollama import OllamaAgent
 from common import AgentType
 
-logger = logging.getLogger(__name__)
-
 
 def directly_interact(model, temperature, transient):
     """
     Directly interact with an LLM of the given model and temperature. If the variable, transient,
     is set to true, do not keep any memory.
     """
-    info_msg = f"Initializing model ollama:{model} with temperature {temperature}."
-    if transient:
-        info_msg = " ".join([info_msg, "Running in transient mode."])
-    logger.info(info_msg)
+    print("[Initializing model {model}{temperature}{transient}]".format(
+        model=model,
+        temperature=f" with temperature {temperature}." if temperature else ".",
+        transient=" Running in transient mode." if transient else "",
+    ))
 
     if model == "anthropic":
         llm = AnthropicAgent({"transient": transient})
@@ -50,8 +48,8 @@ def directly_interact(model, temperature, transient):
     print("[To quit, enter 'system:exit' (or 'sys:exit'), or alternately either press Ctrl-D on "
           "an empty line, or press Ctrl-C.]")
 
-    # TODO: output current day and time when prompting.
-    print("[What would you like to say now?]")
+    basic_prompt = "What would you like to say now?"
+    print(f"\n[{basic_prompt}]")
     while message := sys.stdin.readline().strip():
         # Ignore blank lines (but don't ignore lines that have nothing but whitespace):
         if not message:
@@ -64,10 +62,12 @@ def directly_interact(model, temperature, transient):
 
         # Handle system messages:
         if matches := re.fullmatch("(sys|system):[ ]*(.+)?", message):
+            # TODO: Make these a bit easier to type (i.e., shorter). Use a grammar for parsing.
             recognized_instructions = "\n\
             sys[tem]:exit\n\
             sys[tem]:quit\n\
             sys[tem]:[good]bye\n\
+            sys[tem]:save[ the] conversation history to FILE\n\
             sys[tem]:show[ the] conversation history\n\
             sys[tem]:clear[ the] conversation history\n\
             sys[tem]:[turn ]transient mode on\n\
@@ -79,7 +79,7 @@ def directly_interact(model, temperature, transient):
             if (system_message is not None and system_message.casefold() in [
                     "exit", "quit", "bye", "goodbye"
             ]):
-                logger.info("Terminating as requested.")
+                print("[Terminating as requested.]")
                 break
             else:
                 if not system_message or system_message == "help":
@@ -90,6 +90,24 @@ def directly_interact(model, temperature, transient):
                         print(f"{fp.read()}")
                     print()
                     print("[What would you like to say now?]")
+                elif matches := re.fullmatch(
+                        r"save([ ]+the|[ ]+our){0,1}[ ]+conversation history to ([\w.]+)",
+                        system_message.casefold()
+                ):
+                    if transient:
+                        print("No conversation history (running in transient mode)")
+                    else:
+                        if not llm.memory:
+                            print("This conversation has just started")
+                        else:
+                            conversation_history = get_conversation_history(llm)
+                            try:
+                                filename = matches[2]
+                                with open(matches[2], "w") as fp:
+                                    print(f"{conversation_history}", file=fp)
+                                print(f"[Saved to: {filename}.]")
+                            except Exception as exc:
+                                print(f"Unable to save. Got error: {exc}")
                 elif re.fullmatch(r"show([ ]+the|[ ]+our){0,1}[ ]+conversation history",
                                   system_message.casefold()):
                     if transient:
@@ -104,50 +122,34 @@ def directly_interact(model, temperature, transient):
                                   system_message.casefold()):
                     if not transient:
                         llm.reset()
-                        output = "Conversation history cleared."
-                        logger.info(output)
-                        print(output)
+                        print("[Conversation history cleared.]")
                     else:
-                        print("Already in transient mode.")
+                        print("[Already in transient mode.]")
                 elif re.fullmatch(r"(turn[ ]+)*transient mode on", system_message.casefold()):
                     if not transient:
                         llm.reset()
                         transient = True
-                        output = "Transient mode is now on"
-                        logger.info(output)
-                        print(output)
+                        print("[Transient mode is now on.]")
                     else:
-                        print("Already in transient mode.")
+                        print("[Already in transient mode.]")
                 elif re.fullmatch(r"(turn[ ]+)*transient mode off", system_message.casefold()):
                     if transient:
                         transient = False
-                        output = "Transient mode is now off"
-                        logger.info(output)
-                        print(output)
+                        print("[Transient mode is now off.]")
                     else:
-                        print("Transient mode is already off.")
+                        print("[Transient mode is already off.]")
                 else:
-                    output = (
-                        f"Unrecognized system command: '{system_message}'. The recognized "
-                        f"system commands are:\n{recognized_instructions}"
+                    print(
+                        f"[Unrecognized system command: '{system_message}'. The recognized "
+                        f"system commands are:\n{recognized_instructions}.]"
                     )
-                    logger.warning(output)
-                    print(output)
                 continue
 
         # If the message is not a system message, we send it to the LLM:
-        print(f"\n[{model} is thinking about it ...]")
-        logger.info(f"Sending message to {model} (the full log will be recorded later).")
+        print(f"\n[{model} is thinking about it ...]\n")
         response = llm.invoke(message)
-        logger.info(f"Received response from {model} (the full log will be recorded later).")
         print(response)
-        print("\n[What would you like to say now?]")
-
-    conversation_log = get_conversation_history(llm)
-    if conversation_log:
-        logger.info(f"Conversation log:\n{conversation_log}")
-    else:
-        logger.info("No conversation to log.")
+        print(f"\n[{basic_prompt}]")
 
 
 def get_conversation_history(llm):

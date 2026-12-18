@@ -24,7 +24,6 @@ from copy import copy
 
 from common import AgentType, Timeout
 from global_vars import ANTHROPIC_RESPONSE_TIMEOUT, MAX_MEMORY
-from pprint import pformat
 
 logger = logging.getLogger(__name__)
 
@@ -38,6 +37,8 @@ class AnthropicAgent:
         logger.info("Initializing LLM agent of type Anthropic with args: {args}.")
         self.agent_type = AgentType.Anthropic
         self.transient = args.get("transient", False)
+        self.input_tokens_used = 0
+        self.output_tokens_used = 0
         self.memory = []
 
     def get_model(self):
@@ -69,11 +70,14 @@ class AnthropicAgent:
         signal.alarm(0)
 
         stop_reason = response.stop_reason
+        self.input_tokens_used += response.usage.input_tokens
+        self.output_tokens_used += response.usage.output_tokens
         logger.info(
             f"Received response from Anthropic {self.get_model()} with "
-            f"stop_reason: {stop_reason}"
+            f"stop_reason: {stop_reason}. This conversation has used up "
+            f"{self.input_tokens_used} input tokens and {self.output_tokens_used} "
+            "output tokens so far."
         )
-        logger.info(f"Usage: {pformat(response.usage)}")
         content = response.content
         responses = [block.text for block in content if block.type == 'text']
         if len(responses) > 1:
