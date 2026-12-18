@@ -17,15 +17,15 @@
 ##
 
 import logging
-import re
 import signal
 
 from anthropic import Anthropic
-from pprint import pformat
+from copy import copy
 
 from common import Timeout
 from global_vars import ANTHROPIC_RESPONSE_TIMEOUT, MAX_MEMORY, DEFAULT_REPHRASE_RATIO
 from mediator import MediatorType
+from pprint import pformat
 
 logger = logging.getLogger(__name__)
 
@@ -55,30 +55,12 @@ class Mediator_Anthropic:
 
         response = ""
         try:
-            logger.info("INVOKING AN ANTHROPIC CLIENT!!")
-            messages = []
-            for record in self.memory:
-                if matches := re.match(r"\*Human\*:(.+)?\*AI\*:(.+?)", record):
-                    messages.append({
-                        "role": "user",
-                        "content": matches[1],
-                    })
-                    messages.append({
-                        "role": "assistant",
-                        "content": matches[2],
-                    })
-                else:
-                    logger.warning(f"Record has illegal format: {record}. Ignoring")
-
-            # logger.info(f"MESSAGES: {messages}")
-
-            messages.append({
-                "role": "user",
-                "content": message,
-            })
             client = Anthropic()
+            messages = copy(self.memory)
+            message = {"role": "user", "content": message}
+            messages.append(message)
             response = client.messages.create(
-                max_tokens=1024,
+                max_tokens=20000,
                 system="You are a helpful AI assistant.",
                 messages=messages,
                 model="claude-opus-5-5"
@@ -90,21 +72,33 @@ class Mediator_Anthropic:
         # Cancel the timeout timer:
         signal.alarm(0)
 
-        # TODO: You are here.
+        stop_reason = response.stop_reason
+        logger.info(
+            f"Received response from Anthropic {self.get_model()} with "
+            f"stop_reason: {stop_reason}"
+        )
+        logger.info(f"Usage: {pformat(response.usage)}")
+        content = response.content
+        responses = [block.text for block in content if block.type == 'text']
+        if len(responses) > 1:
+            logger.warning(f"There was more than one ({len(responses)}) text blocks. Is that ok?")
+        elif not responses:
+            logger.warning("LLM did not return a response.")
+            return ""
 
-        logger.info(f"THE RESPONSE IS: {pformat(response)}")
-
-        # Remove any enclosing quotes:
-        response = response.content.strip("'").strip('"')
+        response = '\n'.join(responses)
+        response = {"role": "assistant", "content": response}
 
         # Commit the new response to memory, truncating the existing memory first if we have
         # hit the limit of MAX_MEMORY:
         self.memory = self.memory[-MAX_MEMORY + 1:]
-        self.memory.append(f"*Human*: {message}\n*AI*: {response}")
+        self.memory.append(message)
+        self.memory.append(response)
         if len(self.memory) >= MAX_MEMORY:
             logger.warning(
-                f"Exceeded memory limit for this LLM. Forgetting what happened {MAX_MEMORY} "
+                f"Exceeded memory limit for this LLM. Forgot what happened {MAX_MEMORY} "
                 "rounds of interaction ago."
             )
 
-        return response
+        # Remove any enclosing quotes before returning the response content:
+        return response['content'].strip("'").strip('"')

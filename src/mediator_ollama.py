@@ -39,15 +39,15 @@ class Mediator_Ollama:
         model = args.get("llm_mediator_model")
         temperature = args.get("llm_mediator_temperature")
         rephrase_ratio = args.get("rephrase_ratio")
-        logger.info(
-            f"Initializing LLM mediator of type Ollama using model '{model}', "
-            f"temperature {temperature}, and rephrase ratio {rephrase_ratio} ..."
-        )
         self.mediator_type = MediatorType.Ollama
         self.model = model or DEFAULT_MEDIATOR_OLLAMA_MODEL
         self.temperature = temperature or DEFAULT_MEDIATOR_TEMPERATURE
         self.rephrase_ratio = rephrase_ratio or DEFAULT_REPHRASE_RATIO
         self.memory = []
+        logger.info(
+            f"Initializing LLM mediator of type Ollama using model '{self.model}', "
+            f"temperature {self.temperature}, and rephrase ratio {self.rephrase_ratio} ..."
+        )
         self.client = init_chat_model(f"ollama:{self.model}", temperature=self.temperature)
 
     def get_model(self):

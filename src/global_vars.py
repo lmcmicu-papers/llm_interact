@@ -95,7 +95,7 @@ DEFAULT_SLEEP = 60
 OLLAMA_RESPONSE_TIMEOUT = round(60 * 60 * 5)
 
 # Maximum number of seconds to wait for a response from an Anthropic LLM:
-ANTHROPIC_RESPONSE_TIMEOUT = 300
+ANTHROPIC_RESPONSE_TIMEOUT = round(60 * 60 * 1)
 
 # The default logfile name will be one of these prefixes followed by the extension 'log':
 DEFAULT_SURVEY_LOGFILE_PREFIX = "survey"

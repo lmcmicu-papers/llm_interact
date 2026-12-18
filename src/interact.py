@@ -39,6 +39,7 @@ from global_vars import OLLAMA_MODELS, \
     DEFAULT_INTERACT_LOGFILE_PREFIX, DEFAULT_CUSTOM_LOGFILE_PREFIX, \
     DEFAULT_ANALYZE_VARIATIONS_LOGFILE_PREFIX, DEFAULT_ANALYZE_SURVEY_LOGFILE_PREFIX, \
     THESES
+from mediator import Mediator
 from participant import conduct_survey
 
 
@@ -193,7 +194,13 @@ def handle_interact_args(args):
 
 
 def handle_custom_args(args):
-    pass
+    model = args["MODEL"].casefold()
+    if model != "anthropic":
+        print(f"Doing nothing. Choose 'anthropic' as your model instead of '{model}'.")
+        return
+    mediator = Mediator({"mediator_type": model})
+    response = mediator.invoke('Hello, world.')
+    print(f"Received response: {response}")
 
 
 def main(args):

@@ -33,7 +33,7 @@ variations.db: variations.csv
 
 variations.csv:
 	test -f $@ && mv -f $@ $@.$$(date +%s) || true
-	python3 src/interact.py vary --num-variants 10 \
+	python3 src/interact.py vary --num-variants 100 \
 		--models llama3.1 mistral llama3.2 pshohel/gemini-3-pro-preview deepseek-r1 \
 		--mediator-model anthropic \
 		--logfile vary.log --trace $< $@
