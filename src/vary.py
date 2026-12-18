@@ -16,77 +16,57 @@
 # along with this program.  If not, see <https://www.gnu.org/licenses/>.
 ##
 
-from enum import Enum
-from langchain.chat_models import init_chat_model
-from langchain.messages import HumanMessage, SystemMessage
-
 import csv
 import logging
 import random
 import re
-import signal
 import sys
 import time
 
-from common import Timeout, generate_context_message
-from global_vars import MAX_MEMORY, DEFAULT_SLEEP, DEFAULT_VARIER_TEMPERATURE, \
-    DEFAULT_MEDIATOR_OLLAMA_MODEL, DEFAULT_MEDIATOR_OLLAMA_MODEL_ALT, \
-    OLLAMA_RESPONSE_TIMEOUT
+from agent_ollama import OllamaAgent
+from common import AgentType
+from global_vars import DEFAULT_SLEEP, DEFAULT_VARIER_TEMPERATURE, \
+    DEFAULT_MEDIATOR_OLLAMA_MODEL, DEFAULT_MEDIATOR_OLLAMA_MODEL_ALT
 from mediator import Mediator
-
 
 logger = logging.getLogger(__name__)
 
-
 # TODO: Upgrade ollama libraries.
 
-# TODO: Add support for toolsets (see https://youtu.be/c9AnqCeyxbI?si=gBCBdSTlQp7LsH5W).
-
-# TODO: Allow specification of an API url and/or license token, in addition to a local model which
-# is the only thing currently supported. This should be as transparent as possible.
-
-# TODO (maybe in a separate repo): Build your own LLM from scratch
-# (see https://amitray.com/building-running-llms-locally-from-scratch/).
+# TODO: Add support for toolsets (see https://youtu.be/c9AnqCeyxbI?si=gBCBdSTlQp7LsH5W,
+# https://amitray.com/building-running-llms-locally-from-scratch/).
 
 # TODO: Make this a command-line argument:
 USE_MEDIATION = True
-
-
-class VarierType(Enum):
-    """
-    Represents the type of an varier
-    """
-    Trivial = 0
-    LLM = 1
 
 
 class Varier:
     """Represents a varier"""
     def __init__(self, varier_model):
         if varier_model.casefold() == "trivial":
-            self.varier_type = VarierType.Trivial
+            self.varier_type = AgentType.Trivial
             self.trivial = Varier_Trivial()
         else:
-            self.varier_type = VarierType.LLM
             self.llm = Varier_LLM(
                 varier_model,
                 DEFAULT_VARIER_TEMPERATURE
             )
+            self.varier_type = self.llm.varier_type
 
     def reset(self):
-        if self.varier_type == VarierType.Trivial:
+        if self.varier_type == AgentType.Trivial:
             return self.trivial.reset()
         else:
             return self.llm.reset()
 
     def invoke(self, message):
-        if self.varier_type == VarierType.Trivial:
+        if self.varier_type == AgentType.Trivial:
             return self.trivial.invoke(message)
         else:
             return self.llm.invoke(message)
 
     def vary(self, thesis, num_variants, sleep_time=DEFAULT_SLEEP):
-        if self.varier_type == VarierType.Trivial:
+        if self.varier_type == AgentType.Trivial:
             return self.trivial.vary(thesis, num_variants)
         else:
             return self.llm.vary(thesis, num_variants, sleep_time)
@@ -127,55 +107,25 @@ class Varier_Trivial:
 
 class Varier_LLM:
     def __init__(self, model, temperature):
-        # Initialize the LLM varier:
         logger.info(
             f"Initializing LLM varier using model '{model}' and temperature {temperature} ..."
         )
-        self.model = model
-        self.llm = init_chat_model(f"ollama:{model}", temperature=temperature)
+        self.llm = OllamaAgent({
+            "model": model,
+            "temperature": temperature,
+        })
+        self.varier_type = self.llm.agent_type
+        self.model = self.llm.model
         self.memory = []
 
     def reset(self):
-        self.memory = []
+        self.llm.reset()
 
     def invoke(self, message):
         logger.info(
             f"Sending varier {self.model} the message: {message}"
         )
-
-        # Add a timeout:
-        signal.alarm(OLLAMA_RESPONSE_TIMEOUT)
-
-        response = ""
-        try:
-            response = self.llm.invoke([
-                SystemMessage(generate_context_message(self.memory)),
-                HumanMessage(message),
-            ])
-        except Timeout:
-            logger.error(f"Timed out after {OLLAMA_RESPONSE_TIMEOUT}s")
-            return response
-
-        # Cancel the timeout timer:
-        signal.alarm(0)
-
-        # Remove any enclosing quotes:
-        response = response.content.strip("'").strip('"')
-
-        # Commit the new response to memory, truncating the existing memory first if we have
-        # hit the limit of MAX_MEMORY:
-        self.memory = self.memory[-MAX_MEMORY + 1:]
-        self.memory.append(f"*Human*: {message}\n*Assistant*: {response}")
-        logger.info(
-            f"Received a response from varier {self.model}: {response}"
-        )
-        if len(self.memory) >= MAX_MEMORY:
-            logger.warning(
-                f"Exceeded memory limit for this LLM. Forgetting what happened {MAX_MEMORY} "
-                "rounds of interaction ago."
-            )
-
-        return response
+        return self.llm.invoke(message)
 
     def vary(self, thesis, num_variants, sleep_time=DEFAULT_SLEEP):
         # Explain the task and ask the LLM to summarize it:
