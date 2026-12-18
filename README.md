@@ -61,7 +61,7 @@ To see the command line options for `interact.py`, run:
 	
 	positional arguments:
 	  OUTPUT                The filename to which the CSV data will be written
-
+	
 	options:
 	  -h, --help            show this help message and exit
 	  --participants N      The number of participants to survey (default: 100)
@@ -73,7 +73,7 @@ To see the command line options for `interact.py`, run:
 	                        participant's temperature (default: 0.2).
 	  --rephrase-ratio R    The proportion of messages (between 0 and 1) that
 	                        should be rephrased by the mediator (default: 0.9).
-		  --participant-model [{trivial,llama3.1,mistral,pshohel/gemini-3-pro-preview,openchat,gemma3:1b,llama3.2,deepseek-r1,gemma,stable-beluga,orca-mini,samantha-mistral,phi4-mini,zephyr}]
+	  --participant-model [{trivial,llama3.1,mistral,pshohel/gemini-3-pro-preview,openchat,gemma3:1b,llama3.2,deepseek-r1,gemma,stable-beluga,orca-mini,samantha-mistral,phi4-mini,zephyr}]
 	                        The model LLM to use for every participant (default:
 	                        use a random non-trivial model for every participant).
 	  --mediator-type {llm,trivial}
@@ -97,7 +97,7 @@ To see the command line options for `interact.py`, run:
 	usage: interact.py vary [-h] [--models MODEL [MODEL ...]]
 	                        [--exclude EXCLUDED_MODEL [EXCLUDED_MODEL ...]]
 	                        [--num-variants NUM_VARIANTS]
-                            [--mediator-model MEDIATOR_MODEL] [--sleep SECONDS]
+	                        [--mediator-model MEDIATOR_MODEL] [--sleep SECONDS]
 	                        [--random-seed SEED] [--logfile LOGFILE] [--trace]
 	                        OUTPUT
 	
@@ -129,24 +129,26 @@ To see the command line options for `interact.py`, run:
 	                        caught.
 	
 	$ python3 src/interact.py interact --help
-	usage: interact.py interact [-h] [--transient] [--random-seed SEED]
-	                            [--logfile LOGFILE] [--trace]
-	                            MODEL TEMPERATURE
+	usage: interact.py interact [-h] [--temperature TEMPERATURE] [--transient]
+	                            [--random-seed SEED] [--logfile LOGFILE] [--trace]
+	                            MODEL
 	
 	positional arguments:
-	  MODEL               The name of the model to interact with.
-	  TEMPERATURE         The temperature to use.
+	  MODEL                 The name of the model to interact with.
 	
 	options:
-	  -h, --help          show this help message and exit
-	  --transient         Do not keep track of the conversation but begin every
-	                      question with a clean slate.
-	  --random-seed SEED  Specify a SEED for the random number generator (normally
-	                      only for testing).
-	  --logfile LOGFILE   Write logging output to LOGFILE (defaults to
-	                      'interact.log')
-	  --trace             Display stack trace information when exceptions are
-	                      caught.
+	  -h, --help            show this help message and exit
+	  --temperature TEMPERATURE
+	                        The temperature to use.
+	  --transient           Do not keep track of the conversation but begin every
+	                        question with a clean slate.
+	  --random-seed SEED    Specify a SEED for the random number generator
+	                        (normally only for testing).
+	  --logfile LOGFILE     Write logging output to LOGFILE (defaults to
+	                        'interact.log')
+	  --trace               Display stack trace information when exceptions are
+	                        caught.
+
 
 ## Running Ollama
 

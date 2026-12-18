@@ -120,24 +120,25 @@ options:
                         caught.
 
 $ python3 src/interact.py interact --help
-usage: interact.py interact [-h] [--transient] [--random-seed SEED]
-                            [--logfile LOGFILE] [--trace]
-                            MODEL TEMPERATURE
+usage: interact.py interact [-h] [--temperature TEMPERATURE] [--transient]
+                            [--random-seed SEED] [--logfile LOGFILE] [--trace]
+                            MODEL
 
 positional arguments:
-  MODEL               The name of the model to interact with.
-  TEMPERATURE         The temperature to use.
+  MODEL                 The name of the model to interact with.
 
 options:
-  -h, --help          show this help message and exit
-  --transient         Do not keep track of the conversation but begin every
-                      question with a clean slate.
-  --random-seed SEED  Specify a SEED for the random number generator (normally
-                      only for testing).
-  --logfile LOGFILE   Write logging output to LOGFILE (defaults to
-                      'interact.log')
-  --trace             Display stack trace information when exceptions are
-                      caught.
+  -h, --help            show this help message and exit
+  --temperature TEMPERATURE
+                        The temperature to use.
+  --transient           Do not keep track of the conversation but begin every
+                        question with a clean slate.
+  --random-seed SEED    Specify a SEED for the random number generator
+                        (normally only for testing).
+  --logfile LOGFILE     Write logging output to LOGFILE (defaults to
+                        'interact.log')
+  --trace               Display stack trace information when exceptions are
+                        caught.
 EOF
 
 echo "$ python3 src/interact.py --help" > current_usage.$$

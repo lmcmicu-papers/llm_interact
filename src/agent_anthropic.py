@@ -35,10 +35,9 @@ class AnthropicAgent:
     """
     def __init__(self, args):
         # Collect the arguments and initialize the mediator:
-        logger.info(
-            "Initializing LLM agent of type Anthropic."
-        )
+        logger.info("Initializing LLM agent of type Anthropic with args: {args}.")
         self.agent_type = AgentType.Anthropic
+        self.transient = args.get("transient", False)
         self.memory = []
 
     def get_model(self):
@@ -86,16 +85,17 @@ class AnthropicAgent:
         response = '\n'.join(responses)
         response = {"role": "assistant", "content": response}
 
-        # Commit the new response to memory, truncating the existing memory first if we have
-        # hit the limit of MAX_MEMORY:
-        self.memory = self.memory[-MAX_MEMORY + 1:]
-        self.memory.append(message)
-        self.memory.append(response)
-        if len(self.memory) >= MAX_MEMORY:
-            logger.warning(
-                f"Exceeded memory limit for this LLM. Forgot what happened {MAX_MEMORY} "
-                "rounds of interaction ago."
-            )
+        if not self.transient:
+            # Commit the new response to memory, truncating the existing memory first if we have
+            # hit the limit of MAX_MEMORY:
+            self.memory = self.memory[-MAX_MEMORY + 1:]
+            self.memory.append(message)
+            self.memory.append(response)
+            if len(self.memory) >= MAX_MEMORY:
+                logger.warning(
+                    f"Exceeded memory limit for this LLM. Forgot what happened {MAX_MEMORY} "
+                    "rounds of interaction ago."
+                )
 
         # Remove any enclosing quotes before returning the response content:
         return response['content'].strip("'").strip('"')

@@ -20,22 +20,30 @@ import logging
 import re
 import sys
 
-from langchain.chat_models import init_chat_model
-from langchain.messages import HumanMessage, SystemMessage
 from os.path import dirname, realpath
 
-from common import generate_context_message
+from agent_anthropic import AnthropicAgent
+from agent_ollama import OllamaAgent
+from common import AgentType
 
 logger = logging.getLogger(__name__)
 
 
 def directly_interact(model, temperature, transient):
     """
-    TODO: Add description
+    Directly interact with an LLM of the given model and temperature. If the variable, transient,
+    is set to true, do not keep any memory.
     """
-    logger.info(f"Initializing model ollama:{model} with temperature {temperature}")
-    llm = init_chat_model(f"ollama:{model}", temperature=temperature)
-    conversation_so_far = []
+    info_msg = f"Initializing model ollama:{model} with temperature {temperature}."
+    if transient:
+        info_msg = " ".join([info_msg, "Running in transient mode."])
+    logger.info(info_msg)
+
+    if model == "anthropic":
+        llm = AnthropicAgent({"transient": transient})
+    else:
+        llm = OllamaAgent({"model": model, "temperature": temperature, "transient": transient})
+
     print("[Entering interactive mode. To run system commands, use the syntax: "
           "'system:COMMAND' (or 'sys:COMMAND').]")
     print("[To see the available system commands, enter 'system:help' (or 'sys:help)'.]")
@@ -87,15 +95,15 @@ def directly_interact(model, temperature, transient):
                     if transient:
                         print("No conversation history (running in transient mode)")
                     else:
-                        if not conversation_so_far:
+                        if not llm.memory:
                             print("This conversation has just started")
                         else:
-                            print("Conversation history:\n---\n{}".format(
-                                '\n'.join(conversation_so_far)))
+                            conversation_history = get_conversation_history(llm)
+                            print(f"Conversation history:\n---\n{conversation_history}")
                 elif re.fullmatch(r"clear([ ]+the|[ ]+our){0,1}[ ]+conversation history",
                                   system_message.casefold()):
                     if not transient:
-                        conversation_so_far = []
+                        llm.reset()
                         output = "Conversation history cleared."
                         logger.info(output)
                         print(output)
@@ -103,7 +111,7 @@ def directly_interact(model, temperature, transient):
                         print("Already in transient mode.")
                 elif re.fullmatch(r"(turn[ ]+)*transient mode on", system_message.casefold()):
                     if not transient:
-                        conversation_so_far = []
+                        llm.reset()
                         transient = True
                         output = "Transient mode is now on"
                         logger.info(output)
@@ -130,18 +138,25 @@ def directly_interact(model, temperature, transient):
         # If the message is not a system message, we send it to the LLM:
         print(f"\n[{model} is thinking about it ...]")
         logger.info(f"Sending message to {model} (the full log will be recorded later).")
-        response = llm.invoke([
-            SystemMessage(generate_context_message(conversation_so_far)),
-            HumanMessage(message),
-        ]).content.strip("'").strip('"')
+        response = llm.invoke(message)
         logger.info(f"Received response from {model} (the full log will be recorded later).")
         print(response)
-        if not transient:
-            conversation_so_far.append(f"*Human*: {message}\n*Assistant*: {response}")
         print("\n[What would you like to say now?]")
 
-    conversation_log = '\n'.join(conversation_so_far)
+    conversation_log = get_conversation_history(llm)
     if conversation_log:
         logger.info(f"Conversation log:\n{conversation_log}")
     else:
         logger.info("No conversation to log.")
+
+
+def get_conversation_history(llm):
+    if llm.agent_type == AgentType.Ollama:
+        conversation_log = '\n'.join(llm.memory)
+    elif llm.agent_type == AgentType.Anthropic:
+        conversation_log = ""
+        for entry in llm.memory:
+            role = entry["role"].capitalize()
+            content = entry["content"].capitalize()
+            conversation_log = "\n".join([conversation_log, f"*{role}* {content}"])
+    return conversation_log

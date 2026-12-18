@@ -38,7 +38,7 @@ from global_vars import OLLAMA_MODELS, \
     DEFAULT_SURVEY_LOGFILE_PREFIX, DEFAULT_VARIATIONS_LOGFILE_PREFIX, \
     DEFAULT_INTERACT_LOGFILE_PREFIX, DEFAULT_CUSTOM_LOGFILE_PREFIX, \
     DEFAULT_ANALYZE_VARIATIONS_LOGFILE_PREFIX, DEFAULT_ANALYZE_SURVEY_LOGFILE_PREFIX, \
-    THESES
+    DEFAULT_INTERACT_TEMPERATURE, THESES
 from mediator import Mediator
 from participant import conduct_survey
 
@@ -172,11 +172,11 @@ def handle_analyze_variations_args(args):
 
 def handle_interact_args(args):
     logger.info(f"Entering interactive mode with args: {args}")
-    if args.get("MODEL") not in OLLAMA_MODELS:
+    if args.get("MODEL") not in OLLAMA_MODELS + ["anthropic"]:
         raise Exception(f"Unsupported model '{args.get('MODEL')}'")
 
     model = args["MODEL"]
-    temperature = args["TEMPERATURE"]
+    temperature = args.get("temperature", DEFAULT_INTERACT_TEMPERATURE)
     transient = args["transient"]
 
     try:
@@ -433,6 +433,11 @@ def main(args):
     # The subparser for the 'interact' subcommand.
     interact_parser = subparsers.add_parser("interact", help="Directly interact with an LLM")
     interact_parser.add_argument(
+        "--temperature",
+        type=float,
+        help="The temperature to use.",
+    )
+    interact_parser.add_argument(
         "--transient",
         help="Do not keep track of the conversation but begin every question with a clean slate.",
         action='store_true',
@@ -458,11 +463,6 @@ def main(args):
     interact_parser.add_argument(
         "MODEL",
         help="The name of the model to interact with.",
-    )
-    interact_parser.add_argument(
-        "TEMPERATURE",
-        type=float,
-        help="The temperature to use.",
     )
 
     # The parser for the custom subcommand

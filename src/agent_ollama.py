@@ -35,14 +35,12 @@ class OllamaAgent:
     """
     def __init__(self, args):
         # Collect the arguments and initialize the OllamaAgent:
+        logger.info(f"Initializing LLM agent of type Ollama with args: {args}")
         self.agent_type = AgentType.Ollama
         self.model = args.get("model") or DEFAULT_MEDIATOR_OLLAMA_MODEL
         self.temperature = args.get("temperature") or DEFAULT_MEDIATOR_TEMPERATURE
+        self.transient = args.get("transient", False)
         self.memory = []
-        logger.info(
-            f"Initializing LLM Agent of type Ollama using model '{self.model}' and "
-            f"temperature {self.temperature}."
-        )
         self.client = init_chat_model(f"ollama:{self.model}", temperature=self.temperature)
 
     def get_model(self):
@@ -75,15 +73,16 @@ class OllamaAgent:
         # Remove any enclosing quotes:
         response = response.content.strip("'").strip('"')
 
-        # Commit the new response to memory, truncating the existing memory first if we have
-        # hit the limit of MAX_MEMORY:
-        self.memory = self.memory[-MAX_MEMORY + 1:]
-        self.memory.append(f"*Human*: {message}")
-        self.memory.append(f"*Assistant*: {response}")
-        if len(self.memory) >= MAX_MEMORY:
-            logger.warning(
-                f"Exceeded memory limit for this LLM. Forgetting what happened {MAX_MEMORY} "
-                "rounds of interaction ago."
-            )
+        if not self.transient:
+            # Commit the new response to memory, truncating the existing memory first if we have
+            # hit the limit of MAX_MEMORY:
+            self.memory = self.memory[-MAX_MEMORY + 1:]
+            self.memory.append(f"*Human*: {message}")
+            self.memory.append(f"*Assistant*: {response}")
+            if len(self.memory) >= MAX_MEMORY:
+                logger.warning(
+                    f"Exceeded memory limit for this LLM. Forgetting what happened {MAX_MEMORY} "
+                    "rounds of interaction ago."
+                )
 
         return response
