@@ -278,7 +278,7 @@ def generate_variations(theses, cli_args):
                 start = time.time()
                 variants = varier.vary(thesis, num_variants, min_sleep_time)
                 duration = round(time.time() - start)
-                logger.info(f"Got {len(variants)} sentences from {model} after {duration}s.")
+                logger.info(f"Got {len(variants)} usable sentences from {model} after {duration}s.")
                 varier.reset()
 
                 # Initialize the CSV writer if it hasn't been initialized already:

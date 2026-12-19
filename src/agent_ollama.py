@@ -79,9 +79,9 @@ class OllamaAgent:
 
         response = ""
         try:
-            all_memory = '\n'.join(self.memory)
+            context_message = generate_context_message(self.memory)
             response = self.client.invoke([
-                SystemMessage(generate_context_message(all_memory)),
+                SystemMessage(context_message),
                 HumanMessage(message),
             ])
         except Timeout:
