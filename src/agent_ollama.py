@@ -17,6 +17,7 @@
 ##
 
 import logging
+import re
 import signal
 
 from langchain.chat_models import init_chat_model
@@ -52,6 +53,26 @@ class OllamaAgent:
     def reset(self):
         self.memory = []
 
+    def restore_memory(self, filename):
+        with open(filename) as fp:
+            content = fp.read()
+        if matches := re.finditer(r"\n\*(Assistant|User)\* ", content):
+            match_indexes = [m.start() for m in matches]
+            start_index = None
+            end_index = None
+            while len(match_indexes) > 0:
+                if start_index is None:
+                    start_index = match_indexes.pop(0)
+                else:
+                    end_index = match_indexes.pop(0)
+
+                if start_index is not None and end_index is not None:
+                    self.memory.append(content[start_index:end_index])
+                    start_index = end_index
+                    end_index = None
+            if start_index is not None and end_index is None:
+                self.memory.append(content[start_index:])
+
     def invoke(self, message):
         # Add a timeout:
         signal.alarm(OLLAMA_RESPONSE_TIMEOUT)
@@ -77,7 +98,7 @@ class OllamaAgent:
             # Commit the new response to memory, truncating the existing memory first if we have
             # hit the limit of MAX_MEMORY:
             self.memory = self.memory[-MAX_MEMORY + 1:]
-            self.memory.append(f"*Human*: {message}")
+            self.memory.append(f"*User*: {message}")
             self.memory.append(f"*Assistant*: {response}")
             if len(self.memory) >= MAX_MEMORY:
                 logger.warning(

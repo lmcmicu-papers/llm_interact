@@ -17,6 +17,7 @@
 ##
 
 import logging
+import re
 import signal
 
 from anthropic import Anthropic
@@ -46,6 +47,34 @@ class AnthropicAgent:
 
     def reset(self):
         self.memory = []
+
+    def restore_memory(self, filename):
+        def add_message(message):
+            if re.match(r"^\s*\*User\* ", message):
+                message = message.removeprefix("\n*User* ")
+                self.memory.append({"role": "user", "content": message})
+            elif re.match(r"^\s*\*Assistant\* ", message):
+                message = message.removeprefix("\n*Assistant* ")
+                self.memory.append({"role": "assistant", "content": message})
+
+        with open(filename) as fp:
+            content = fp.read()
+        if matches := re.finditer(r"\n\*(Assistant|User)\* ", content):
+            match_indexes = [m.start() for m in matches]
+            start_index = None
+            end_index = None
+            while len(match_indexes) > 0:
+                if start_index is None:
+                    start_index = match_indexes.pop(0)
+                else:
+                    end_index = match_indexes.pop(0)
+
+                if start_index is not None and end_index is not None:
+                    add_message(content[start_index:end_index])
+                    start_index = end_index
+                    end_index = None
+            if start_index is not None and end_index is None:
+                add_message(content[start_index:])
 
     def invoke(self, message):
         signal.alarm(ANTHROPIC_RESPONSE_TIMEOUT)

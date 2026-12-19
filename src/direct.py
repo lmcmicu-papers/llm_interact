@@ -68,6 +68,7 @@ def directly_interact(model, temperature, transient):
             sys[tem]:quit\n\
             sys[tem]:[good]bye\n\
             sys[tem]:save[ the] conversation history to FILE\n\
+            sys[tem]:load[ the] conversation history from FILE\n\
             sys[tem]:show[ the] conversation history\n\
             sys[tem]:clear[ the] conversation history\n\
             sys[tem]:[turn ]transient mode on\n\
@@ -83,7 +84,7 @@ def directly_interact(model, temperature, transient):
                 break
             else:
                 if not system_message or system_message == "help":
-                    print(f"The recognized system commands are:\n{recognized_instructions}")
+                    print(f"[The recognized system commands are:\n{recognized_instructions}]")
                 elif system_message.casefold() in ["license", "licence"]:
                     license_path = dirname(realpath(__file__))
                     with open(f"{license_path}/../LICENSE") as fp:
@@ -95,26 +96,39 @@ def directly_interact(model, temperature, transient):
                         system_message.casefold()
                 ):
                     if transient:
-                        print("No conversation history (running in transient mode)")
+                        print("[No conversation history (running in transient mode).]")
                     else:
                         if not llm.memory:
-                            print("This conversation has just started")
+                            print("[This conversation has just started.]")
                         else:
                             conversation_history = get_conversation_history(llm)
                             try:
                                 filename = matches[2]
-                                with open(matches[2], "w") as fp:
+                                with open(filename, "w") as fp:
                                     print(f"{conversation_history}", file=fp)
                                 print(f"[Saved to: {filename}.]")
                             except Exception as exc:
-                                print(f"Unable to save. Got error: {exc}")
+                                print(f"[Unable to save. Got error: {exc}]")
+                elif matches := re.fullmatch(
+                        r"load([ ]+the|[ ]+our){0,1}[ ]+conversation history from ([\w.]+)",
+                        system_message.casefold()
+                ):
+                    if transient:
+                        print("[No conversation history (running in transient mode).]")
+                    else:
+                        filename = matches[2]
+                        try:
+                            llm.restore_memory(filename)
+                            print(f"[Loaded from {filename}]")
+                        except Exception as exc:
+                            print(f"[Unable to load from {filename}. Got error: {exc}.]")
                 elif re.fullmatch(r"show([ ]+the|[ ]+our){0,1}[ ]+conversation history",
                                   system_message.casefold()):
                     if transient:
-                        print("No conversation history (running in transient mode)")
+                        print("[No conversation history (running in transient mode).]")
                     else:
                         if not llm.memory:
-                            print("This conversation has just started")
+                            print("[This conversation has just started.]")
                         else:
                             conversation_history = get_conversation_history(llm)
                             print(f"Conversation history:\n---\n{conversation_history}")
