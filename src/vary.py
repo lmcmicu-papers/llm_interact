@@ -151,7 +151,7 @@ class Varier_LLM:
         # Split the response by newline and filter out lines without any word characters in them:
         variations = [line for line in response.split('\n') if not re.fullmatch(r"[^\w]*", line)]
         # Filter out lines that do not begin with a number as well:
-        variations = [line for line in variations if not re.match(r"^\s*\d+", line)]
+        variations = [line for line in variations if re.match(r"^\s*\d+", line)]
 
         return variations
 

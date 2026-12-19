@@ -56,7 +56,7 @@ class OllamaAgent:
     def restore_memory(self, filename):
         with open(filename) as fp:
             content = fp.read()
-        if matches := re.finditer(r"\n\*(Assistant|User)\* ", content):
+        if matches := re.finditer(r"\n?\*(Assistant|User)\* ", content):
             match_indexes = [m.start() for m in matches]
             start_index = None
             end_index = None
@@ -93,13 +93,14 @@ class OllamaAgent:
 
         # Remove any enclosing quotes:
         response = response.content.strip("'").strip('"')
+        logger.info(f"Received a response from {self.get_model()}: {response}")
 
         if not self.transient:
             # Commit the new response to memory, truncating the existing memory first if we have
             # hit the limit of MAX_MEMORY:
             self.memory = self.memory[-MAX_MEMORY + 1:]
-            self.memory.append(f"*User*: {message}")
-            self.memory.append(f"*Assistant*: {response}")
+            self.memory.append(f"*User* {message}")
+            self.memory.append(f"*Assistant* {response}")
             if len(self.memory) >= MAX_MEMORY:
                 logger.warning(
                     f"Exceeded memory limit for this LLM. Forgetting what happened {MAX_MEMORY} "

@@ -151,7 +151,6 @@ class Mediator_LLM:
 
             logger.info(f"Sending mediator {self.get_model()} the message: {mediator_message}")
             response = self.invoke(mediator_message)
-            logger.info(f"Received a reponse from mediator {self.get_model()}:\n{response}")
             # Split the response by newline and return all the lines that have word
             # characters in them:
             return [
@@ -166,7 +165,6 @@ class Mediator_LLM:
                 rephrased_sentence = self.invoke(
                     f"{mediator_variation_context} The sentence is: '{sentence}'"
                 )
-                logger.info(f"The mediator has rephrased the sentence to '{rephrased_sentence}'")
             else:
                 logger.info("The mediator has decided not to rephrase.")
                 rephrased_sentence = sentence
@@ -180,7 +178,6 @@ class Mediator_LLM:
                 f"{mediator_response_context} The claim, X, is '{claim}'. "
                 f"The response is '{response}'"
             )
-            logger.info(f"Full mediator response: {mediator_response}")
             mediator_response_lc = mediator_response.casefold().lstrip()
             if mediator_response_lc.startswith("strong agree"):
                 return ResponseCode.HardAgree

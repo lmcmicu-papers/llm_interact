@@ -200,7 +200,7 @@ def handle_custom_args(args):
         return
     mediator = Mediator({"mediator_type": model})
     response = mediator.invoke('Hello, world.')
-    print(f"Received response: {response}")
+    print(response)
 
 
 def main(args):

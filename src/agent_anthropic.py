@@ -59,7 +59,7 @@ class AnthropicAgent:
 
         with open(filename) as fp:
             content = fp.read()
-        if matches := re.finditer(r"\n\*(Assistant|User)\* ", content):
+        if matches := re.finditer(r"\n?\*(Assistant|User)\* ", content):
             match_indexes = [m.start() for m in matches]
             start_index = None
             end_index = None
@@ -102,13 +102,12 @@ class AnthropicAgent:
         self.input_tokens_used += response.usage.input_tokens
         self.output_tokens_used += response.usage.output_tokens
         logger.info(
-            f"Received response from Anthropic {self.get_model()} with "
-            f"stop_reason: {stop_reason}. This conversation has used up "
-            f"{self.input_tokens_used} input tokens and {self.output_tokens_used} "
-            "output tokens so far."
+            f"Received response from {self.get_model()} with "
+            f"stop_reason: {stop_reason}. Content:\n{response.content}\n"
+            f"This conversation has used up {self.input_tokens_used} input tokens and "
+            f"{self.output_tokens_used} output tokens so far."
         )
-        content = response.content
-        responses = [block.text for block in content if block.type == 'text']
+        responses = [block.text for block in response.content if block.type == 'text']
         if len(responses) > 1:
             logger.warning(f"There was more than one ({len(responses)}) text blocks. Is that ok?")
         elif not responses:
