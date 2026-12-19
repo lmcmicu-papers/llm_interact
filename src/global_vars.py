@@ -42,16 +42,6 @@ OLLAMA_MODELS = [
     "zephyr",
 ]
 
-# See https://platform.claude.com/docs/en/models/overview for the latest available models.
-# Add as many of those as desired here. Nothing special needs to be done on our side to
-# support them as long as they exist and use the same API.
-ANTHROPIC_MODELS = [
-    "claude-opus-5-5",
-    "claude-fable-5-2",
-    "claude-sonnet-5-5",
-    "claude-haiku-5-5",
-]
-
 # The maximum number of lines to keep in the conversation memory:
 MAX_MEMORY = 250000
 

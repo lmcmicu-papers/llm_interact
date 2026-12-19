@@ -35,7 +35,7 @@ variations.csv:
 	test -f $@ && mv -f $@ $@.$$(date +%s) || true
 	# For an anthropic mediator use `--mediator-model anthropic`
 	python3 src/interact.py vary \
-		--num-variants 25 \
+		--num-variants 100 \
 		--models llama3.1 mistral llama3.2 pshohel/gemini-3-pro-preview deepseek-r1 \
 		--logfile vary.log \
 		--trace $< $@ \
