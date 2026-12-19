@@ -294,6 +294,9 @@ def generate_variations(theses, cli_args):
                     ])
                     writer.writeheader()
 
+                # A model should not be the mediator for its own kind:
+                assigned_mediator = mediator_alt if model == mediator.get_model() else mediator
+                assigned_mediator_model = assigned_mediator.get_model()
                 classified_variants = []
                 if not variants:
                     logger.info(
@@ -312,9 +315,6 @@ def generate_variations(theses, cli_args):
                     original_instructions = '\n'.join(
                         prepare_varier_thesis(num_variants, thesis["type"]).split('\n')[:-2]
                     )
-                    # A model should not be the mediator for its own kind:
-                    assigned_mediator = mediator_alt if model == mediator.get_model() else mediator
-                    assigned_mediator_model = assigned_mediator.get_model()
                     classified_variants = assigned_mediator.classify_variants(
                         thesis["message"],
                         original_instructions,
