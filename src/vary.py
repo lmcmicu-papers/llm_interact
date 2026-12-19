@@ -1,5 +1,5 @@
 ##
-# llm_interact - a handy tool for communicating with LLM models using Python
+# llm_interact - a handy tool for communicating with large language models using Python
 # Copyright (C) 2025 Michael E. Cuffaro
 #
 # This program is free software: you can redistribute it and/or modify
@@ -207,6 +207,15 @@ def generate_variations(theses, cli_args):
         return classified_variant, classification, comment
 
     def write_csvfile(writer, model, mediator_model, thesis_name, classified_variants, variants):
+        if len(variants) > 0:
+            logger.info(
+                f"Writing results for model: {model}, mediator_model: {mediator_model}, "
+                f"and thesis: {thesis_name} to CSV file."
+            )
+        else:
+            logger.info("No results to write.")
+            return
+
         for i, variant in enumerate(variants):
             classification = "uncertain"
             classified_variant = "not classified"
@@ -248,7 +257,7 @@ def generate_variations(theses, cli_args):
         # handle those cases:
         mediator_alt = Mediator({
             "mediator_type": "trivial" if mediator_type == "trivial" else "ollama",
-            "llm_mediator_model": DEFAULT_MEDIATOR_OLLAMA_MODEL_ALT if (
+            "mediator_model": DEFAULT_MEDIATOR_OLLAMA_MODEL_ALT if (
                 mediator_type == "ollama"
             ) else DEFAULT_MEDIATOR_OLLAMA_MODEL,
         })
@@ -285,11 +294,12 @@ def generate_variations(theses, cli_args):
                     ])
                     writer.writeheader()
 
-                # # Output the variants, before pruning, to CSV:
-                # write_csvfile(writer, model, None, thesis["message"], variants)
-
                 classified_variants = []
-                if USE_MEDIATION:
+                if not variants:
+                    logger.info(
+                        f"No variants of '{thesis}' received from model {model}. Moving on."
+                    )
+                elif USE_MEDIATION:
                     sleep_time = round(max(min_sleep_time, duration / 10))
                     logger.info(f"Sleeping for {sleep_time}s before waking up the mediator.")
                     time.sleep(sleep_time)

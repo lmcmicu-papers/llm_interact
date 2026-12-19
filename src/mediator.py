@@ -1,5 +1,5 @@
 ##
-# llm_interact - a handy tool for communicating with LLM models using Python
+# llm_interact - a handy tool for communicating with large language models using Python
 # Copyright (C) 2025 Michael E. Cuffaro
 #
 # This program is free software: you can redistribute it and/or modify
@@ -118,8 +118,8 @@ class Mediator_LLM:
 
             self.mediator_type = AgentType.Ollama
             # We need to rename some arguments:
-            args["model"] = args.get("llm_mediator_model")
-            args["temperature"] = args.get("llm_mediator_temperature")
+            args["model"] = args.get("mediator_model")
+            args["temperature"] = args.get("mediator_temperature")
             self.llm = OllamaAgent(args)
             self.model = self.llm.model
         elif mediator_str_type == "anthropic":

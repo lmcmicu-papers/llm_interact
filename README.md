@@ -51,10 +51,10 @@ To see the command line options for `interact.py`, run:
 	$ python3 src/interact.py conduct-survey --help
 	usage: interact.py conduct-survey [-h] [--participants N] [--mean X]
 	                                  [--std-dev X] [--rephrase-ratio R]
-	                                  [--participant-model [{trivial,llama3.1,mistral,pshohel/gemini-3-pro-preview,openchat,gemma3:1b,llama3.2,deepseek-r1,gemma,stable-beluga,orca-mini,samantha-mistral,phi4-mini,zephyr}]]
-	                                  [--mediator-type {llm,trivial}]
-	                                  [--llm-mediator-model [{trivial,llama3.1,mistral,pshohel/gemini-3-pro-preview,openchat,gemma3:1b,llama3.2,deepseek-r1,gemma,stable-beluga,orca-mini,samantha-mistral,phi4-mini,zephyr}]]
-	                                  [--llm-mediator-temperature LLM_MEDIATOR_TEMPERATURE]
+	                                  [--participant-model [{trivial,llama3.1,mistral,pshohel/gemini-3-pro-preview,openchat,gemma3:1b,llama3.2,deepseek-r1,gemma,command-r7b,stable-beluga,orca-mini,samantha-mistral,phi4-mini,zephyr}]]
+	                                  [--mediator-type {ollama,trivial}]
+	                                  [--mediator-model [{trivial,llama3.1,mistral,pshohel/gemini-3-pro-preview,openchat,gemma3:1b,llama3.2,deepseek-r1,gemma,command-r7b,stable-beluga,orca-mini,samantha-mistral,phi4-mini,zephyr}]]
+	                                  [--mediator-temperature MEDIATOR_TEMPERATURE]
 	                                  [--sleep SECONDS] [--random-seed SEED]
 	                                  [--logfile LOGFILE] [--trace]
 	                                  OUTPUT
@@ -73,18 +73,16 @@ To see the command line options for `interact.py`, run:
 	                        participant's temperature (default: 0.2).
 	  --rephrase-ratio R    The proportion of messages (between 0 and 1) that
 	                        should be rephrased by the mediator (default: 0.9).
-	  --participant-model [{trivial,llama3.1,mistral,pshohel/gemini-3-pro-preview,openchat,gemma3:1b,llama3.2,deepseek-r1,gemma,stable-beluga,orca-mini,samantha-mistral,phi4-mini,zephyr}]
+	  --participant-model [{trivial,llama3.1,mistral,pshohel/gemini-3-pro-preview,openchat,gemma3:1b,llama3.2,deepseek-r1,gemma,command-r7b,stable-beluga,orca-mini,samantha-mistral,phi4-mini,zephyr}]
 	                        The model LLM to use for every participant (default:
 	                        use a random non-trivial model for every participant).
-	  --mediator-type {llm,trivial}
-	                        The type of mediator to use (default: llm).
-	  --llm-mediator-model [{trivial,llama3.1,mistral,pshohel/gemini-3-pro-preview,openchat,gemma3:1b,llama3.2,deepseek-r1,gemma,stable-beluga,orca-mini,samantha-mistral,phi4-mini,zephyr}]
-	                        The LLM model to use as a mediator (default: llama3.1,
-	                        alternate: mistral). Only applicable to mediators of
-	                        type 'llm'
-	  --llm-mediator-temperature LLM_MEDIATOR_TEMPERATURE
-	                        The temperature of the mediator (default 0.0). Only
-	                        applicable to mediators of type 'llm'
+	  --mediator-type {ollama,trivial}
+	                        The type of mediator to use (default: ollama).
+	  --mediator-model [{trivial,llama3.1,mistral,pshohel/gemini-3-pro-preview,openchat,gemma3:1b,llama3.2,deepseek-r1,gemma,command-r7b,stable-beluga,orca-mini,samantha-mistral,phi4-mini,zephyr}]
+	                        The model to use as a mediator (default: llama3.1,
+	                        alternate: mistral).
+	  --mediator-temperature MEDIATOR_TEMPERATURE
+	                        The temperature of the mediator (default 0.0).
 	  --sleep SECONDS       The number of seconds to sleep after surveying each
 	                        participant (default: 60)
 	  --random-seed SEED    Specify a SEED for the random number generator.
@@ -118,7 +116,11 @@ To see the command line options for `interact.py`, run:
 	                        The total number of variations of the given label to
 	                        generate.
 	  --mediator-model MEDIATOR_MODEL
-	                        The mediator to use for classifying variations.
+	                        The mediator to use for classifying variations. You
+	                        may select one of the supported ollama models or
+	                        'anthropic' to interact with an Anthropic model (note
+	                        that your ANTHROPIC_API_KEY environment variable must
+	                        be set).
 	  --sleep SECONDS       The number of seconds to sleep after generating each
 	                        set of variations (default: 60 seconds)
 	  --random-seed SEED    Specify a SEED for the random number generator
@@ -134,7 +136,10 @@ To see the command line options for `interact.py`, run:
 	                            MODEL
 	
 	positional arguments:
-	  MODEL                 The name of the model to interact with.
+	  MODEL                 The name of the model to interact with. You may select
+	                        one of the supported ollama models or 'anthropic' to
+	                        interact with an Anthropic model (note that your
+	                        ANTHROPIC_API_KEY environment variable must be set).
 	
 	options:
 	  -h, --help            show this help message and exit

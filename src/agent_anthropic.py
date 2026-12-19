@@ -1,5 +1,5 @@
 ##
-# llm_interact - a handy tool for communicating with LLM models using Python
+# llm_interact - a handy tool for communicating with large language models using Python
 # Copyright (C) 2025 Michael E. Cuffaro
 #
 # This program is free software: you can redistribute it and/or modify
@@ -59,7 +59,7 @@ class AnthropicAgent:
 
         with open(filename) as fp:
             content = fp.read()
-        if matches := re.finditer(r"\n?\*(Assistant|User)\* ", content):
+        if matches := re.finditer(r"\n\*(Assistant|User)\* ", content):
             match_indexes = [m.start() for m in matches]
             start_index = None
             end_index = None
@@ -89,7 +89,7 @@ class AnthropicAgent:
                 max_tokens=20000,
                 system="You are a helpful AI assistant.",
                 messages=messages,
-                model="claude-opus-5-5"
+                model=self.get_model(),
             )
         except Timeout:
             logger.error(f"Timed out after {ANTHROPIC_RESPONSE_TIMEOUT}s")

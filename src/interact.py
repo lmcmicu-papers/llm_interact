@@ -1,5 +1,5 @@
 ##
-# llm_interact - a handy tool for communicating with LLM models using Python
+# llm_interact - a handy tool for communicating with large language models using Python
 # Copyright (C) 2025 Michael E. Cuffaro
 #
 # This program is free software: you can redistribute it and/or modify
@@ -68,7 +68,7 @@ def handle_survey_args(args):
         raise Exception("Rephrase ratio must be a number in between zero and one.")
 
     if (args["mediator_type"] == "ollama" and (
-            args["participant_model"] == args["llm_mediator_model"]
+            args["participant_model"] == args["mediator_model"]
     )):
         raise Exception("The participant model and mediator model cannot be the same.")
 
@@ -263,26 +263,23 @@ def main(args):
     )
     survey_parser.add_argument(
         "--mediator-type",
-        default="llm",
-        choices=["llm", "trivial"],
-        help="The type of mediator to use (default: llm).",
+        default="ollama",
+        choices=["ollama", "trivial"],
+        help="The type of mediator to use (default: ollama).",
     )
     survey_parser.add_argument(
-        "--llm-mediator-model",
+        "--mediator-model",
         nargs="?",
         choices=OLLAMA_MODELS,
         default=DEFAULT_MEDIATOR_OLLAMA_MODEL,
-        help=("The LLM model to use as a mediator (default: "
-              f"{DEFAULT_MEDIATOR_OLLAMA_MODEL}, alternate: {DEFAULT_MEDIATOR_OLLAMA_MODEL_ALT}). "
-              "Only applicable to mediators of type 'llm'"),
+        help=("The model to use as a mediator (default: "
+              f"{DEFAULT_MEDIATOR_OLLAMA_MODEL}, alternate: {DEFAULT_MEDIATOR_OLLAMA_MODEL_ALT})."),
     )
     survey_parser.add_argument(
-        "--llm-mediator-temperature",
+        "--mediator-temperature",
         type=float,
         default=DEFAULT_MEDIATOR_TEMPERATURE,
-        help=("The temperature of the mediator (default "
-              f"{DEFAULT_MEDIATOR_TEMPERATURE}). "
-              "Only applicable to mediators of type 'llm'"),
+        help=f"The temperature of the mediator (default {DEFAULT_MEDIATOR_TEMPERATURE}).",
     )
     survey_parser.add_argument(
         "--sleep",
@@ -345,7 +342,9 @@ def main(args):
     vary_parser.add_argument(
         "--mediator-model",
         default=DEFAULT_MEDIATOR_OLLAMA_MODEL,
-        help="The mediator to use for classifying variations."
+        help=("The mediator to use for classifying variations. You may select one of the supported "
+              "ollama models or 'anthropic' to interact with an Anthropic model (note that your "
+              "ANTHROPIC_API_KEY environment variable must be set)."),
     )
     vary_parser.add_argument(
         "--sleep",
@@ -462,7 +461,9 @@ def main(args):
     )
     interact_parser.add_argument(
         "MODEL",
-        help="The name of the model to interact with.",
+        help=("The name of the model to interact with. You may select one of the supported "
+              "ollama models or 'anthropic' to interact with an Anthropic model (note that your "
+              "ANTHROPIC_API_KEY environment variable must be set)."),
     )
 
     # The parser for the custom subcommand
@@ -542,6 +543,7 @@ def main(args):
     # We copy the value back to args since it will be read later and logged:
     args["logfile"] = logfile
     logging.basicConfig(
+        # TODO: Use an environment variable to set the logging level:
         level=logging.INFO,
         format='%(asctime)s %(levelname)s %(message)s',
         filename=logfile,
@@ -560,15 +562,15 @@ def main(args):
     except (BrokenPipeError, KeyboardInterrupt):
         logger.critical("Aborted by user.")
         sys.exit(1)
-    except Exception as exc:
-        logger.critical(f"{exc}")
+    except Exception as exception:
+        logger.critical(exception)
+        print(exception, file=sys.stderr)
         if args["trace"]:
-            logger.critical(traceback.format_exc(), file=sys.stderr)
+            details = traceback.format_exc()
         else:
-            logger.critical(
-                f"Error: '{exc}' (to show stack trace information use the --trace option)",
-                file=sys.stderr
-            )
+            details = "To show stack trace information use the --trace option."
+        logger.critical(details)
+        print(details, file=sys.stderr)
 
         sys.exit(1)
 

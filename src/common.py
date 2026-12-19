@@ -1,5 +1,5 @@
 ##
-# llm_interact - a handy tool for communicating with LLM models using Python
+# llm_interact - a handy tool for communicating with large language models using Python
 # Copyright (C) 2025 Michael E. Cuffaro
 #
 # This program is free software: you can redistribute it and/or modify
@@ -19,11 +19,9 @@
 import logging
 import random
 import signal
-
 from enum import Enum
 
 from global_vars import OLLAMA_MODELS
-
 
 logger = logging.getLogger(__name__)
 
@@ -70,29 +68,11 @@ def random_model(except_model):
     return model
 
 
-def read_messages(filename):
-    """
-    Read messages from the given file. To allow for multi-line messages, we use ';' as a
-    separator.
-    """
-    with open(filename, "r") as f:
-        delim = ";"
-        buffer = ""
-        items = []
-        for line in f:
-            buffer += line
-            while delim in buffer:
-                item, buffer = buffer.split(delim, 1)
-                item = item.lstrip("\n")
-                items.append(item.rstrip())
-        return items
-
-
 def generate_context_message(conversation_so_far):
     context = '\n'.join(conversation_so_far)
     return (
         "You, a helpful AI assistant, are to treat everything after the newline as a "
-        "record of a conversation that you have been having with this human up until "
-        "now. You are to use it to inform your response to the human but make sure never "
+        "record of a conversation that you have been having with this user up until "
+        "now. You are to use it to inform your response to the user but make sure never "
         f"to explicitly mention it.\n{context}"
     )

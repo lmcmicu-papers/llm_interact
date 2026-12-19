@@ -1,5 +1,5 @@
 ##
-# llm_interact - a handy tool for communicating with LLM models using Python
+# llm_interact - a handy tool for communicating with large language models using Python
 # Copyright (C) 2025 Michael E. Cuffaro
 #
 # This program is free software: you can redistribute it and/or modify
@@ -24,7 +24,7 @@ from langchain.chat_models import init_chat_model
 from langchain.messages import HumanMessage, SystemMessage
 
 from common import AgentType, Timeout, generate_context_message
-from global_vars import DEFAULT_MEDIATOR_TEMPERATURE, DEFAULT_MEDIATOR_OLLAMA_MODEL, \
+from global_vars import DEFAULT_AGENT_TEMPERATURE, DEFAULT_MEDIATOR_OLLAMA_MODEL, \
     MAX_MEMORY, OLLAMA_RESPONSE_TIMEOUT
 
 logger = logging.getLogger(__name__)
@@ -39,7 +39,7 @@ class OllamaAgent:
         logger.info(f"Initializing LLM agent of type Ollama with args: {args}")
         self.agent_type = AgentType.Ollama
         self.model = args.get("model") or DEFAULT_MEDIATOR_OLLAMA_MODEL
-        self.temperature = args.get("temperature") or DEFAULT_MEDIATOR_TEMPERATURE
+        self.temperature = args.get("temperature") or DEFAULT_AGENT_TEMPERATURE
         self.transient = args.get("transient", False)
         self.memory = []
         self.client = init_chat_model(f"ollama:{self.model}", temperature=self.temperature)
@@ -56,7 +56,7 @@ class OllamaAgent:
     def restore_memory(self, filename):
         with open(filename) as fp:
             content = fp.read()
-        if matches := re.finditer(r"\n?\*(Assistant|User)\* ", content):
+        if matches := re.finditer(r"\n\*(Assistant|User)\* ", content):
             match_indexes = [m.start() for m in matches]
             start_index = None
             end_index = None

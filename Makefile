@@ -1,5 +1,5 @@
 ##
-# llm_interact - a handy tool for communicating with LLM models using Python
+# llm_interact - a handy tool for communicating with large language models using Python
 # Copyright (C) 2025 Michael E. Cuffaro
 # 
 # This program is free software: you can redistribute it and/or modify
@@ -35,7 +35,7 @@ variations.csv:
 	test -f $@ && mv -f $@ $@.$$(date +%s) || true
 	# For an anthropic mediator use `--mediator-model anthropic`
 	python3 src/interact.py vary \
-		--num-variants 10 \
+		--num-variants 100 \
 		--models llama3.1 mistral llama3.2 pshohel/gemini-3-pro-preview deepseek-r1 \
 		--logfile vary.log \
 		--trace $< $@ \
@@ -60,6 +60,7 @@ clean: cleantest
 
 # Sanity test that black-boxes the calls to ollama:
 test: cleantest prepare_test_data test_vary test_survey restore_normal_data
+	@echo "Tests complete."
 
 prepare_test_data:
 	test ! -h data.bak || mv -f data.bak data.bak.$$(date +"%s")
