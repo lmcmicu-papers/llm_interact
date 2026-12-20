@@ -95,7 +95,9 @@ class Participant_LLM:
         logger.info(
             f"Sending participant {self.model} the message: {message}"
         )
-        return self.llm.invoke(message)
+        response = self.llm.invoke(message)
+        logger.info(f"Received response from participant {self.model}: {response}")
+        return response
 
     def survey(self, message):
         with open("data/participant_survey_message.txt") as fp:

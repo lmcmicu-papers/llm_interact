@@ -103,7 +103,10 @@ class AnthropicAgent:
         self.output_tokens_used += response.usage.output_tokens
         logger.info(
             f"Received response from {self.get_model()} with "
-            f"stop_reason: {stop_reason}. Content:\n{response.content}\n"
+            f"stop_reason: {stop_reason}."
+        )
+        logger.debug(f"Response content: {response.content}")
+        logger.info(
             f"This conversation has used up {self.input_tokens_used} input tokens and "
             f"{self.output_tokens_used} output tokens so far."
         )

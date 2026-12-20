@@ -203,4 +203,6 @@ class Mediator_LLM:
         self.llm.reset()
 
     def invoke(self, message):
-        return self.llm.invoke(message)
+        response = self.llm.invoke(message)
+        logger.info(f"Received response from mediator {self.model}: {response}")
+        return response

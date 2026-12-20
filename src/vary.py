@@ -125,7 +125,9 @@ class Varier_LLM:
         logger.info(
             f"Sending varier {self.model} the message: {message}"
         )
-        return self.llm.invoke(message)
+        response = self.llm.invoke(message)
+        logger.info(f"Received response from varier {self.model}: {response}")
+        return response
 
     def vary(self, thesis, num_variants, sleep_time=DEFAULT_SLEEP):
         # Explain the task and ask the LLM to summarize it:

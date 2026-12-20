@@ -93,7 +93,8 @@ class OllamaAgent:
 
         # Remove any enclosing quotes:
         response = response.content.strip("'").strip('"')
-        logger.info(f"Received a response from {self.get_model()}: {response}")
+        logger.info(f"Received a response from {self.get_model()}.")
+        logger.debug(f"Response content: {response}")
 
         if not self.transient:
             # Commit the new response to memory, truncating the existing memory first if we have
