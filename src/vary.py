@@ -163,11 +163,22 @@ def generate_variations(theses, cli_args):
     to generate variations for may be customized using: cli_args["models"] and/or
     cli_args["exclude"]
     """
+    # Interpret the command line arguments:
     csv_filename = cli_args["OUTPUT"]
     min_sleep_time = cli_args.get("sleep") if cli_args.get("sleep") is not None \
         else DEFAULT_SLEEP
     models = [model for model in cli_args["models"] if model not in cli_args["exclude"]]
     num_variants = cli_args['num_variants']
+    if models == ['trivial']:
+        mediator_type = 'trivial'
+    else:
+        match cli_args.get("mediator_model"):
+            case "trivial":
+                mediator_type = "trivial"
+            case "anthropic":
+                mediator_type = "anthropic"
+            case _:
+                mediator_type = "ollama"
 
     def classify(classified_variant_raw):
         classified_variant = classified_variant_raw.casefold()
@@ -206,7 +217,9 @@ def generate_variations(theses, cli_args):
         # Return the data:
         return classified_variant, classification, comment
 
-    def write_csvfile(writer, model, mediator_model, thesis_name, classified_variants, variants):
+    def write_csvfile(
+            writer, csvfile, model, mediator_model, thesis_name, classified_variants, variants
+    ):
         if len(variants) > 0:
             logger.info(
                 f"Writing results for model: {model}, mediator_model: {mediator_model}, "
@@ -221,8 +234,7 @@ def generate_variations(theses, cli_args):
             classified_variant = "not classified"
             comment = ""
             if len(classified_variants) > i:
-                classified_variant_raw = classified_variants[i]
-                classified_variant, classification, comment = classify(classified_variant_raw)
+                classified_variant, classification, comment = classify(classified_variants[i])
 
             row = {
                 "model": model,
@@ -237,31 +249,21 @@ def generate_variations(theses, cli_args):
                 "comment": comment,
             }
             writer.writerow(row)
+        csvfile.flush()
+
+    # Initialize the main mediator:
+    mediator = Mediator({"mediator_type": mediator_type})
+
+    # A model should not be a mediator for its own kind, so we also initialize an alternate to
+    # handle those cases (simply initializing an agent isn't expensive).
+    mediator_alt = Mediator({
+        "mediator_type": "trivial" if mediator_type == "trivial" else "ollama",
+        "mediator_model": DEFAULT_MEDIATOR_OLLAMA_MODEL_ALT if (
+            mediator_type == "ollama"
+        ) else DEFAULT_MEDIATOR_OLLAMA_MODEL,
+    })
 
     with open(csv_filename, 'w') as csvfile:
-        if models == ['trivial']:
-            mediator_type = 'trivial'
-        else:
-            mediator_model = cli_args.get("mediator_model")
-            match mediator_model:
-                case "trivial":
-                    mediator_type = "trivial"
-                case "anthropic":
-                    mediator_type = "anthropic"
-                case _:
-                    mediator_type = "ollama"
-
-        # Initialize the mediators:
-        mediator = Mediator({"mediator_type": mediator_type})
-        # A model should not be a mediator for its own kind, so we initialize an alternate to
-        # handle those cases:
-        mediator_alt = Mediator({
-            "mediator_type": "trivial" if mediator_type == "trivial" else "ollama",
-            "mediator_model": DEFAULT_MEDIATOR_OLLAMA_MODEL_ALT if (
-                mediator_type == "ollama"
-            ) else DEFAULT_MEDIATOR_OLLAMA_MODEL,
-        })
-
         # Vary the theses:
         writer = None
         for i, model in enumerate(models):
@@ -332,6 +334,7 @@ def generate_variations(theses, cli_args):
                 # Output the classified variants to CSV:
                 write_csvfile(
                     writer,
+                    csvfile,
                     model,
                     assigned_mediator_model,
                     thesis["message"],
