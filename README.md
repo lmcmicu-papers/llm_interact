@@ -30,19 +30,20 @@ To see the command line options for `interact.py`, run:
 
 	$ python3 src/interact.py --help
 	usage: interact.py [-h]
-	                   {list-models,conduct-survey,vary,analyze,interact,custom} ...
+	                   {list-models,conduct-survey,vary,analyze,shell,custom} ...
 	
 	Interact with LLMs in various ways
 	
 	positional arguments:
-	  {list-models,conduct-survey,vary,analyze,interact,custom}
+	  {list-models,conduct-survey,vary,analyze,shell,custom}
 	                        Use --help with the subcommand name to get help
 	                        specific to that command.
 	    list-models         Print the list of supported models
 	    conduct-survey      Conduct a survey with N participants
 	    vary                Generate label variants
 	    analyze             Analyze data
-	    interact            Directly interact with an LLM
+	    shell               Directly interact with an LLM using a shell-like
+	                        interface.
 	    custom              Run a customized sequence of interactions with an LLM.
 	
 	options:
@@ -83,7 +84,7 @@ To see the command line options for `interact.py`, run:
 	                        alternate: mistral).
 	  --mediator-temperature MEDIATOR_TEMPERATURE
 	                        The temperature of the mediator (default 0.0).
-	e  --sleep SECONDS       The number of seconds to sleep after surveying each
+	  --sleep SECONDS       The number of seconds to sleep after surveying each
 	                        participant (default: 60)
 	  --random-seed SEED    Specify a SEED for the random number generator.
 	  --logfile LOGFILE     Write logging output to LOGFILE (defaults to
@@ -132,10 +133,10 @@ To see the command line options for `interact.py`, run:
 	  --trace               Display stack trace information when exceptions are
 	                        caught.
 	
-	$ python3 src/interact.py interact --help
-	usage: interact.py interact [-h] [--temperature TEMPERATURE] [--transient]
-	                            [--random-seed SEED] [--logfile LOGFILE] [--trace]
-	                            MODEL
+	$ python3 src/interact.py shell --help
+	usage: interact.py shell [-h] [--temperature TEMPERATURE] [--transient]
+	                         [--random-seed SEED] [--logfile LOGFILE] [--trace]
+	                         MODEL
 	
 	positional arguments:
 	  MODEL                 The name of the model to interact with. You may select

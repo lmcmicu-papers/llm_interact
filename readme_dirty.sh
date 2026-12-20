@@ -21,19 +21,20 @@
 cat <<EOF > saved_usage.$$
 $ python3 src/interact.py --help
 usage: interact.py [-h]
-                   {list-models,conduct-survey,vary,analyze,interact,custom} ...
+                   {list-models,conduct-survey,vary,analyze,shell,custom} ...
 
 Interact with LLMs in various ways
 
 positional arguments:
-  {list-models,conduct-survey,vary,analyze,interact,custom}
+  {list-models,conduct-survey,vary,analyze,shell,custom}
                         Use --help with the subcommand name to get help
                         specific to that command.
     list-models         Print the list of supported models
     conduct-survey      Conduct a survey with N participants
     vary                Generate label variants
     analyze             Analyze data
-    interact            Directly interact with an LLM
+    shell               Directly interact with an LLM using a shell-like
+                        interface.
     custom              Run a customized sequence of interactions with an LLM.
 
 options:
@@ -123,10 +124,10 @@ options:
   --trace               Display stack trace information when exceptions are
                         caught.
 
-$ python3 src/interact.py interact --help
-usage: interact.py interact [-h] [--temperature TEMPERATURE] [--transient]
-                            [--random-seed SEED] [--logfile LOGFILE] [--trace]
-                            MODEL
+$ python3 src/interact.py shell --help
+usage: interact.py shell [-h] [--temperature TEMPERATURE] [--transient]
+                         [--random-seed SEED] [--logfile LOGFILE] [--trace]
+                         MODEL
 
 positional arguments:
   MODEL                 The name of the model to interact with. You may select
@@ -157,8 +158,8 @@ echo >> current_usage.$$
 echo "$ python3 src/interact.py vary --help" >> current_usage.$$
 python3 src/interact.py vary --help >> current_usage.$$
 echo >> current_usage.$$
-echo "$ python3 src/interact.py interact --help" >> current_usage.$$
-python3 src/interact.py interact --help >> current_usage.$$
+echo "$ python3 src/interact.py shell --help" >> current_usage.$$
+python3 src/interact.py shell --help >> current_usage.$$
 diff --strip-trailing-cr -q saved_usage.$$ current_usage.$$ > /dev/null
 if [[ $? -eq 0 ]]
 then

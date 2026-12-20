@@ -31,11 +31,6 @@ from mediator import Mediator
 
 logger = logging.getLogger(__name__)
 
-# TODO: Upgrade ollama libraries.
-
-# TODO: Add support for toolsets (see https://youtu.be/c9AnqCeyxbI?si=gBCBdSTlQp7LsH5W,
-# https://amitray.com/building-running-llms-locally-from-scratch/).
-
 
 class Varier:
     """Represents a varier"""

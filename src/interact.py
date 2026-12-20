@@ -29,7 +29,7 @@ from argparse import ArgumentParser
 from pprint import pformat
 
 from analyze import analyze_survey, analyze_variations
-from direct import directly_interact
+from shell import directly_interact
 from vary import generate_variations
 from global_vars import OLLAMA_MODELS, \
     DEFAULT_NUM_PARTICIPANTS, DEFAULT_MEAN, DEFAULT_STD_DEV, \
@@ -44,6 +44,9 @@ from participant import conduct_survey
 
 
 # TODO: Update ollama libraries.
+
+# TODO: Add support for toolsets (see https://youtu.be/c9AnqCeyxbI?si=gBCBdSTlQp7LsH5W,
+# https://amitray.com/building-running-llms-locally-from-scratch/).
 
 logger = logging.getLogger(__name__)
 
@@ -442,7 +445,10 @@ def main(args):
     )
 
     # The subparser for the 'interact' subcommand.
-    interact_parser = subparsers.add_parser("interact", help="Directly interact with an LLM")
+    interact_parser = subparsers.add_parser(
+        "shell",
+        help="Directly interact with an LLM using a shell-like interface."
+    )
     interact_parser.add_argument(
         "--temperature",
         type=float,
