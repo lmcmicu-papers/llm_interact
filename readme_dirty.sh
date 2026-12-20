@@ -85,7 +85,7 @@ options:
 $ python3 src/interact.py vary --help
 usage: interact.py vary [-h] [--models MODEL [MODEL ...]]
                         [--exclude EXCLUDED_MODEL [EXCLUDED_MODEL ...]]
-                        [--num-variants NUM_VARIANTS]
+                        [--num-variants NUM_VARIANTS] [--skip-mediation]
                         [--mediator-model MEDIATOR_MODEL] [--sleep SECONDS]
                         [--random-seed SEED] [--logfile LOGFILE] [--trace]
                         OUTPUT
@@ -106,12 +106,14 @@ options:
   --num-variants NUM_VARIANTS
                         The total number of variations of the given label to
                         generate.
+  --skip-mediation      Do not use a mediator to classify the variations.
   --mediator-model MEDIATOR_MODEL
                         The mediator to use for classifying variations. You
                         may select one of the supported ollama models or
                         'anthropic' to interact with an Anthropic model (note
                         that your ANTHROPIC_API_KEY environment variable must
-                        be set).
+                        be set). Ignored if --skip-mediation is also
+                        specified.
   --sleep SECONDS       The number of seconds to sleep after generating each
                         set of variations (default: 60 seconds)
   --random-seed SEED    Specify a SEED for the random number generator

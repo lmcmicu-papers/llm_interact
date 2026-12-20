@@ -143,6 +143,12 @@ def handle_vary_args(args):
     if not os.path.isdir(csv_dir) or not os.access(csv_dir, os.W_OK):
         raise Exception(f"The file '{csv_filename}' is not writable.")
 
+    if args['skip_mediation'] and args['mediator_model']:
+        logger.warn(
+            f"Ignoring mediator-model argument: '{args['mediator_model']}' because "
+            "--skip-mediation has been specified."
+        )
+
     logger.info(
         f"Generating {num_variants} variants per message per model, using "
         f"params: {pformat(args)}"
@@ -340,11 +346,17 @@ def main(args):
         help="The total number of variations of the given label to generate.",
     )
     vary_parser.add_argument(
+        '--skip-mediation',
+        help='Do not use a mediator to classify the variations.',
+        action='store_true',
+    )
+    vary_parser.add_argument(
         "--mediator-model",
         default=DEFAULT_MEDIATOR_OLLAMA_MODEL,
         help=("The mediator to use for classifying variations. You may select one of the supported "
               "ollama models or 'anthropic' to interact with an Anthropic model (note that your "
-              "ANTHROPIC_API_KEY environment variable must be set)."),
+              "ANTHROPIC_API_KEY environment variable must be set). Ignored if --skip-mediation is "
+              "also specified."),
     )
     vary_parser.add_argument(
         "--sleep",

@@ -36,9 +36,6 @@ logger = logging.getLogger(__name__)
 # TODO: Add support for toolsets (see https://youtu.be/c9AnqCeyxbI?si=gBCBdSTlQp7LsH5W,
 # https://amitray.com/building-running-llms-locally-from-scratch/).
 
-# TODO: Make this a command-line argument:
-USE_MEDIATION = True
-
 
 class Varier:
     """Represents a varier"""
@@ -171,6 +168,7 @@ def generate_variations(theses, cli_args):
         else DEFAULT_SLEEP
     models = [model for model in cli_args["models"] if model not in cli_args["exclude"]]
     num_variants = cli_args['num_variants']
+    skip_mediation = cli_args['skip_mediation']
     if models == ['trivial']:
         mediator_type = 'trivial'
     else:
@@ -306,7 +304,7 @@ def generate_variations(theses, cli_args):
                     logger.info(
                         f"No variants of '{thesis}' received from model {model}. Moving on."
                     )
-                elif USE_MEDIATION:
+                elif not skip_mediation:
                     sleep_time = round(max(min_sleep_time, duration / 10))
                     logger.info(f"Sleeping for {sleep_time}s before waking up the mediator.")
                     time.sleep(sleep_time)
