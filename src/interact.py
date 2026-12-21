@@ -31,7 +31,7 @@ from pprint import pformat
 from analyze import analyze_survey, analyze_variations
 from shell import directly_interact
 from vary import generate_variations
-from global_vars import OLLAMA_MODELS, \
+from global_vars import LOCAL_MODELS, \
     DEFAULT_NUM_PARTICIPANTS, DEFAULT_MEAN, DEFAULT_STD_DEV, \
     DEFAULT_MEDIATOR_OLLAMA_MODEL, DEFAULT_MEDIATOR_OLLAMA_MODEL_ALT, \
     DEFAULT_MEDIATOR_TEMPERATURE, DEFAULT_REPHRASE_RATIO, DEFAULT_SLEEP, \
@@ -39,7 +39,6 @@ from global_vars import OLLAMA_MODELS, \
     DEFAULT_INTERACT_LOGFILE_PREFIX, DEFAULT_CUSTOM_LOGFILE_PREFIX, \
     DEFAULT_ANALYZE_VARIATIONS_LOGFILE_PREFIX, DEFAULT_ANALYZE_SURVEY_LOGFILE_PREFIX, \
     DEFAULT_INTERACT_TEMPERATURE, THESES
-from mediator import Mediator
 from participant import conduct_survey
 
 
@@ -52,8 +51,10 @@ logger = logging.getLogger(__name__)
 
 
 def handle_list_models_args(_args):
-    non_trivial_models = [model for model in OLLAMA_MODELS if model != "trivial"]
-    print(f"{' '.join(non_trivial_models)}")
+    # TODO: Use the `ollama list` command to filter the supported models by those that are
+    # actually available.
+    non_trivial_models = [model for model in LOCAL_MODELS if model != "trivial"]
+    print(f"Supported Ollama models: {' '.join(non_trivial_models)}")
 
 
 def handle_survey_args(args):
@@ -181,11 +182,11 @@ def handle_analyze_variations_args(args):
 
 def handle_interact_args(args):
     logger.info(f"Entering interactive mode with args: {args}")
-    if args.get("MODEL") not in OLLAMA_MODELS + ["anthropic"]:
+    if args.get("MODEL") not in LOCAL_MODELS + ["anthropic"]:
         raise Exception(f"Unsupported model '{args.get('MODEL')}'")
 
     model = args["MODEL"]
-    temperature = args.get("temperature", DEFAULT_INTERACT_TEMPERATURE)
+    temperature = args.get("temperature") or DEFAULT_INTERACT_TEMPERATURE
     transient = args["transient"]
 
     try:
@@ -203,18 +204,13 @@ def handle_interact_args(args):
 
 
 def handle_custom_args(args):
-    model = args["MODEL"].casefold()
-    if model != "anthropic":
-        print(f"Doing nothing. Choose 'anthropic' as your model instead of '{model}'.")
-        return
-    mediator = Mediator({"mediator_type": model})
-    response = mediator.invoke('Hello, world.')
-    print(response)
+    # Add ad-hoc custom code here.
+    pass
 
 
 def main(args):
     parser = ArgumentParser(
-        description="Interact with LLMs in various ways"
+        description="Interact with large language models in various ways"
     )
     subparsers = parser.add_subparsers(
         required=True,
@@ -266,7 +262,7 @@ def main(args):
     survey_parser.add_argument(
         "--participant-model",
         nargs="?",
-        choices=OLLAMA_MODELS,
+        choices=LOCAL_MODELS,
         help=("The model LLM to use for every participant (default: use a random non-trivial "
               " model for every participant)."),
     )
@@ -279,7 +275,7 @@ def main(args):
     survey_parser.add_argument(
         "--mediator-model",
         nargs="?",
-        choices=OLLAMA_MODELS,
+        choices=LOCAL_MODELS,
         default=DEFAULT_MEDIATOR_OLLAMA_MODEL,
         help=("The model to use as a mediator (default: "
               f"{DEFAULT_MEDIATOR_OLLAMA_MODEL}, alternate: {DEFAULT_MEDIATOR_OLLAMA_MODEL_ALT})."),
@@ -322,12 +318,12 @@ def main(args):
 
     # The parser for the 'vary' subcommand.
     vary_parser = subparsers.add_parser("vary", help="Generate label variants")
-    nontrivial_models = [model for model in OLLAMA_MODELS if model != 'trivial']
+    ollama_models = [model for model in LOCAL_MODELS if model != 'trivial']
     vary_parser.add_argument(
         "--models",
         metavar="MODEL",
-        choices=OLLAMA_MODELS,
-        default=nontrivial_models,
+        choices=LOCAL_MODELS,
+        default=ollama_models,
         nargs="+",
         help=("A list of the model(s) to use for generating variations "
               "(default: all non-trivial models)"),
@@ -335,7 +331,7 @@ def main(args):
     vary_parser.add_argument(
         "--exclude",
         metavar="EXCLUDED_MODEL",
-        choices=OLLAMA_MODELS,
+        choices=LOCAL_MODELS,
         default=[],
         nargs="+",
         help=("A list of models that should not be used when generating "
@@ -357,9 +353,10 @@ def main(args):
         "--mediator-model",
         default=DEFAULT_MEDIATOR_OLLAMA_MODEL,
         help=("The mediator to use for classifying variations. You may select one of the supported "
-              "ollama models or 'anthropic' to interact with an Anthropic model (note that your "
-              "ANTHROPIC_API_KEY environment variable must be set). Ignored if --skip-mediation is "
-              "also specified."),
+              f"ollama models: {ollama_models}, 'trivial', or 'anthropic' to interact "
+              "with an Anthropic model (note that in the latter case you must assign a valid value "
+              "to the environment variable: ANTHROPIC_API_KEY). Ignored if --skip-mediation is "
+              f"also specified (default: {DEFAULT_MEDIATOR_OLLAMA_MODEL})."),
     )
     vary_parser.add_argument(
         "--sleep",

@@ -40,7 +40,7 @@ class OllamaAgent:
         self.agent_type = AgentType.Ollama
         self.model = args.get("model") or DEFAULT_MEDIATOR_OLLAMA_MODEL
         self.temperature = args.get("temperature") or DEFAULT_AGENT_TEMPERATURE
-        self.transient = args.get("transient", False)
+        self.transient = args.get("transient") if args.get("transient") is not None else False
         self.memory = []
         self.client = init_chat_model(f"ollama:{self.model}", temperature=self.temperature)
 
@@ -99,7 +99,6 @@ class OllamaAgent:
         # Remove any enclosing quotes:
         response = response.content.strip("'").strip('"')
         logger.info(f"Received a response from {self.get_model()}.")
-        logger.debug(f"Response content: {response}")
 
         if not self.transient:
             # Commit the new response to memory, truncating the existing memory first if we have

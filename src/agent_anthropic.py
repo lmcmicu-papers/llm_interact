@@ -31,11 +31,11 @@ logger = logging.getLogger(__name__)
 
 class AnthropicAgent:
     """
-    Implements a mediator using an Anthropic LLM.
+    Implements an agent using an Anthropic LLM.
     """
     def __init__(self, args):
-        # Collect the arguments and initialize the mediator:
-        logger.info("Initializing LLM agent of type Anthropic with args: {args}.")
+        # Collect the arguments and initialize the agent:
+        logger.info(f"Initializing LLM agent of type Anthropic with args: {args}.")
         self.agent_type = AgentType.Anthropic
         self.transient = args.get("transient", False)
         self.input_tokens_used = 0
@@ -110,7 +110,6 @@ class AnthropicAgent:
             f"Received response from {self.get_model()} with "
             f"stop_reason: {stop_reason}."
         )
-        logger.debug(f"Response content: {response.content}")
         logger.info(
             f"This conversation has used up {self.input_tokens_used} input tokens and "
             f"{self.output_tokens_used} output tokens so far."
@@ -133,7 +132,7 @@ class AnthropicAgent:
             self.memory.append(response)
             if len(self.memory) >= MAX_MEMORY:
                 logger.warning(
-                    f"Exceeded memory limit for this LLM. Forgot what happened {MAX_MEMORY} "
+                    f"Exceeded memory limit for this agent. Forgot what happened {MAX_MEMORY} "
                     "rounds of interaction ago."
                 )
 

@@ -85,7 +85,7 @@ class Participant_LLM:
             "temperature": temperature,
         })
         self.participant_type = self.llm.participant_type
-        self.model = self.llm.model
+        self.model = self.llm.get_model()
         self.memory = []
 
     def reset(self):

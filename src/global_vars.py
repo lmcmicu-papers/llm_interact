@@ -18,12 +18,16 @@
 
 import json
 
-# Possible ollama models to choose from. Make sure these are all present in the output of
-# the `ollama list` command. To get just the model names run
-# `ollama list|awk '{print $1}'|grep -v "NAME"`.
+# The possible models to choose from that are available locally. These are the Ollama models
+# plus the special "trivial" model. You are responsible for making sure all of these are
+# actually available on the machine that `llm_interact` is running on. To verify the available
+# models, run the command:
+#   `ollama list`
+# To get just the model names run
+#   `ollama list|awk '{print $1}'|grep -v "NAME"`.
 # To get just the model ids run
-# `ollama list|awk '{print $2}'|grep -v "ID"`.
-OLLAMA_MODELS = [
+#   `ollama list|awk '{print $2}'|grep -v "ID"`.
+LOCAL_MODELS = [
     "trivial",
     "llama3.1",
     "mistral",

@@ -110,9 +110,9 @@ class Mediator_LLM:
     Implements a mediator using an LLM.
     """
     def __init__(self, args):
-        self.rephrase_ratio = args.get("rephrase_ratio", DEFAULT_REPHRASE_RATIO)
-        mediator_str_type = args.get("mediator_type", DEFAULT_MEDIATOR_TYPE).casefold()
-        if mediator_str_type == "ollama":
+        self.rephrase_ratio = args.get("rephrase_ratio") or DEFAULT_REPHRASE_RATIO
+        mediator_str_type = args.get("mediator_type") or DEFAULT_MEDIATOR_TYPE
+        if mediator_str_type.casefold() == "ollama":
             # By deferring the import the ollama dependency effectively becomes optional:
             from agent_ollama import OllamaAgent
 
@@ -121,17 +121,17 @@ class Mediator_LLM:
             args["model"] = args.get("mediator_model")
             args["temperature"] = args.get("mediator_temperature")
             self.llm = OllamaAgent(args)
-            self.model = self.llm.model
-        elif mediator_str_type == "anthropic":
+        elif mediator_str_type.casefold() == "anthropic":
             # By deferring the import the anthropic dependency effectively becomes optional:
             from agent_anthropic import AnthropicAgent
 
             self.mediator_type = AgentType.Anthropic
             self.llm = AnthropicAgent(args)
-            self.model = self.llm.model
         else:
             logger.error(f"Unsupported mediator type: {mediator_str_type}")
             return None
+        # The specific model is assigned by the agent's constructor. We just copy that here:
+        self.model = self.llm.get_model()
 
     def classify_variants(self, label, instructions, variants, num_variants):
         with open("data/mediator_prune_message.txt") as fp:

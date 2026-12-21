@@ -23,7 +23,7 @@ $ python3 src/interact.py --help
 usage: interact.py [-h]
                    {list-models,conduct-survey,vary,analyze,shell,custom} ...
 
-Interact with LLMs in various ways
+Interact with large language models in various ways
 
 positional arguments:
   {list-models,conduct-survey,vary,analyze,shell,custom}
@@ -110,11 +110,16 @@ options:
   --skip-mediation      Do not use a mediator to classify the variations.
   --mediator-model MEDIATOR_MODEL
                         The mediator to use for classifying variations. You
-                        may select one of the supported ollama models or
-                        'anthropic' to interact with an Anthropic model (note
-                        that your ANTHROPIC_API_KEY environment variable must
-                        be set). Ignored if --skip-mediation is also
-                        specified.
+                        may select one of the supported ollama models:
+                        ['llama3.1', 'mistral', 'pshohel/gemini-3-pro-
+                        preview', 'openchat', 'gemma3:1b', 'llama3.2',
+                        'deepseek-r1', 'gemma', 'command-r7b', 'stable-
+                        beluga', 'orca-mini', 'samantha-mistral', 'phi4-mini',
+                        'zephyr'], 'trivial', or 'anthropic' to interact with
+                        an Anthropic model (note that in the latter case you
+                        must assign a valid value to the environment variable:
+                        ANTHROPIC_API_KEY). Ignored if --skip-mediation is
+                        also specified (default: llama3.1).
   --sleep SECONDS       The number of seconds to sleep after generating each
                         set of variations (default: 60 seconds)
   --random-seed SEED    Specify a SEED for the random number generator

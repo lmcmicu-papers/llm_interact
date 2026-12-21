@@ -99,15 +99,12 @@ class Varier_Trivial:
 
 class Varier_LLM:
     def __init__(self, model, temperature):
-        logger.info(
-            f"Initializing LLM varier using model '{model}' and temperature {temperature} ..."
-        )
         self.llm = OllamaAgent({
             "model": model,
             "temperature": temperature,
         })
         self.varier_type = self.llm.agent_type
-        self.model = self.llm.model
+        self.model = self.llm.get_model()
         self.memory = []
 
     def reset(self):
