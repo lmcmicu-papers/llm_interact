@@ -49,6 +49,10 @@ class AnthropicAgent:
         self.memory = []
 
     def restore_memory(self, filename):
+        if self.transient:
+            logger.info("Ignoring call to restore_memory() while in transient mode.")
+            return
+
         def add_message(message):
             if re.match(r"^\s*\*User\* ", message):
                 message = message.removeprefix("\n*User* ")
@@ -59,6 +63,7 @@ class AnthropicAgent:
 
         with open(filename) as fp:
             content = fp.read()
+
         if matches := re.finditer(r"\n\*(Assistant|User)\* ", content):
             match_indexes = [m.start() for m in matches]
             start_index = None

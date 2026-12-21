@@ -62,7 +62,7 @@ def directly_interact(model, temperature, transient):
         except Exception as exc:
             print(f"[Unable to save. Got error: {exc}]")
 
-    def handle_user_input(transient):
+    def handle_user_input():
         basic_prompt = "What would you like to say now?"
         print(f"\n[{basic_prompt}]")
         while message := sys.stdin.read().strip():
@@ -106,7 +106,7 @@ def directly_interact(model, temperature, transient):
                             r"save([ ]+the|[ ]+our){0,1}[ ]+conversation history to ([\w.]+)",
                             system_message.casefold()
                     ):
-                        if transient:
+                        if llm.transient:
                             print("[No conversation history (running in transient mode).]")
                         else:
                             if not llm.memory:
@@ -117,7 +117,7 @@ def directly_interact(model, temperature, transient):
                             r"load([ ]+the|[ ]+our){0,1}[ ]+conversation history from ([\w.]+)",
                             system_message.casefold()
                     ):
-                        if transient:
+                        if llm.transient:
                             print("[No conversation history (running in transient mode).]")
                         else:
                             filename = matches[2]
@@ -128,7 +128,7 @@ def directly_interact(model, temperature, transient):
                                 print(f"[Unable to load from {filename}. Got error: {exc}.]")
                     elif re.fullmatch(r"show([ ]+the|[ ]+our){0,1}[ ]+conversation history",
                                       system_message.casefold()):
-                        if transient:
+                        if llm.transient:
                             print("[No conversation history (running in transient mode).]")
                         else:
                             if not llm.memory:
@@ -138,21 +138,21 @@ def directly_interact(model, temperature, transient):
                                 print(f"Conversation history:\n---\n{conversation_history}")
                     elif re.fullmatch(r"clear([ ]+the|[ ]+our){0,1}[ ]+conversation history",
                                       system_message.casefold()):
-                        if not transient:
+                        if not llm.transient:
                             llm.reset()
                             print("[Conversation history cleared.]")
                         else:
                             print("[Already in transient mode.]")
                     elif re.fullmatch(r"(turn[ ]+)*transient mode on", system_message.casefold()):
-                        if not transient:
+                        if not llm.transient:
                             llm.reset()
-                            transient = True
+                            llm.transient = True
                             print("[Transient mode is now on.]")
                         else:
                             print("[Already in transient mode.]")
                     elif re.fullmatch(r"(turn[ ]+)*transient mode off", system_message.casefold()):
-                        if transient:
-                            transient = False
+                        if llm.transient:
+                            llm.transient = False
                             print("[Transient mode is now off.]")
                         else:
                             print("[Transient mode is already off.]")
@@ -177,7 +177,7 @@ def directly_interact(model, temperature, transient):
 
     exit_confirmed = False
     while not exit_confirmed:
-        handle_user_input(transient)
+        handle_user_input()
         if not llm.memory:
             exit_confirmed = True
         else:
@@ -189,7 +189,7 @@ def directly_interact(model, temperature, transient):
                 print("[Exiting.]")
             elif reply in ["cancel"]:
                 exit_confirmed = False
-                handle_user_input(transient)
+                handle_user_input()
             elif reply not in ["n", "no", "nope", "nah"]:
                 exit_confirmed = False
                 print(f"[Not a valid answer: {reply}]")
