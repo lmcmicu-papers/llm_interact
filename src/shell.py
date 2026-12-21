@@ -167,7 +167,13 @@ def directly_interact(model, temperature, transient):
             print(f"\n[{model} is thinking about it ...]\n")
             response = llm.invoke(message)
             print(response)
-            print(f"\n[{basic_prompt}]")
+            next_prompt = basic_prompt
+            if llm.agent_type == AgentType.Anthropic:
+                next_prompt = (
+                    f"This conversation has used up {llm.input_tokens_used} input tokens "
+                    f"and {llm.output_tokens_used} output tokens so far. {basic_prompt}"
+                )
+            print(f"\n[{next_prompt}]")
 
     print("[Entering interactive mode. To run system commands, use the syntax: "
           "'system:COMMAND' (or 'sys:COMMAND').]")
