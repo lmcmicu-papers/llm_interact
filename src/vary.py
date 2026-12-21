@@ -206,7 +206,7 @@ def generate_variations(theses, cli_args):
         classified_variant = re.sub(r"^\s*(\d+.\s+)>\s+", r"\1", classified_variant)
         classified_variant = re.sub(r"^\s*>\s+(\d+.\s+)", r"\1", classified_variant)
         classified_variant = re.sub(r"^\W+", "", classified_variant)
-        if classified_variant[-1] not in [".", "!", "?"]:
+        if classified_variant and classified_variant[-1] not in [".", "!", "?"]:
             classified_variant = re.sub(r"([\.\?!])?\W+$", r"\1", classified_variant)
 
         # Return the data:

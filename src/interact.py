@@ -557,7 +557,9 @@ def main(args):
     else:
         logfile_prefix = DEFAULT_CUSTOM_LOGFILE_PREFIX
 
-    logfile = args.get("logfile", f"{logfile_prefix}.log")
+    logfile = args.get("logfile")
+    if not logfile:
+        logfile = f"{logfile_prefix}.log"
     # We copy the value back to args since it will be read later and logged:
     args["logfile"] = logfile
     logging.basicConfig(
@@ -567,7 +569,7 @@ def main(args):
         filename=logfile,
         filemode='w'
     )
-    logger.debug(f"The log is being written to '{logfile}'.")
+    print(f"[The log is being written to '{logfile}'.]", file=sys.stderr)
 
     # If there is a --random-seed, set it here:
     if args.get("random_seed") is not None:
@@ -581,15 +583,12 @@ def main(args):
         logger.critical("Aborted by user.")
         sys.exit(1)
     except Exception as exception:
-        logger.critical(exception)
-        print(exception, file=sys.stderr)
         if args["trace"]:
-            details = traceback.format_exc()
+            error = f"{exception} - {traceback.format_exc()}"
         else:
-            details = "To show stack trace information use the --trace option."
-        logger.critical(details)
-        print(details, file=sys.stderr)
-
+            error = f"{exception} - To show stack trace information use the --trace option."
+        logger.critical(error)
+        print(f"[Error: {error}]", file=sys.stderr)
         sys.exit(1)
 
 
