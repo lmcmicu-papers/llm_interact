@@ -1,30 +1,8 @@
 # llm_interact
 
-## Before you start
-
-The following instructions assume that your physical hardware is a Raspberry Pi 5 running the Debian GNU/Linux 12 (bookworm) operating system, but the instructions should be easily adaptable to other linux flavours. The main thing is to specify, in the [Dockerfile](Dockerfile) contained in the root directory of this repository, the correct archive (`.tgz`) file for your host architecture from the desired [Ollama release](https://github.com/ollama/ollama/releases).
-
-## Downloading the source code
-
-If you are new to Git / GitHub, you may want to start by reading GitHub's [getting started guide](https://docs.github.com/en/get-started). GitHub is a hosting platform for remote [git](https://git-scm.com/docs) repositories, which is what we are using for version control. To install `git`, run:
-
-    $ sudo apt install git
-
-To get a copy of the current version of the source code using https:
-
-    $ git clone https://github.com/lmcmicu-papers/llm_interact
-
-Using ssh:
-    
-    $ git clone git@github.com:lmcmicu-papers/llm_interact.git
-    
-Using GitHub client (if installed):
-
-    $ gh repo clone lmcmicu-papers/llm_interact
-
 ## Using interact.py
 
-Note that in order for `interact.py` to run correctly, a directory named `data/` must exist and must include all the same data files as the ones in `default_data`. Unless you only intend to run interact in `direct` mode, you should customize the contents of those files. Run `make test` to verify that *llm_interact* is installed correctly after installing it for the first time. This will create a soft link directing llm_interact to find its data in `default_data`.
+Note that in order for `interact.py` to run correctly, a directory named `data/` must exist and must include all the same data files as the ones in `default_data`. Unless you only intend to run interact in `shell` mode, you should customize the contents of those files. Run `make test` to verify that **llm_interact** is installed correctly after installing it for the first time. This will create a soft link directing `interact.py` to find its data in `default_data`.
 
 To see the command line options for `interact.py`, run:
 
@@ -157,8 +135,31 @@ To see the command line options for `interact.py`, run:
 	  --trace               Display stack trace information when exceptions are
 	                        caught.
 
+## Downloading the source code
 
-## Running Ollama
+If you are new to Git / GitHub, you may want to start by reading GitHub's [getting started guide](https://docs.github.com/en/get-started). GitHub is a hosting platform for remote [git](https://git-scm.com/docs) repositories, which is what we are using for version control. To install `git`, run:
+
+    $ sudo apt install git
+
+To get a copy of the current version of the source code using https:
+
+    $ git clone https://github.com/lmcmicu-papers/llm_interact
+
+Using ssh:
+    
+    $ git clone git@github.com:lmcmicu-papers/llm_interact.git
+    
+Using GitHub client (if installed):
+
+    $ gh repo clone lmcmicu-papers/llm_interact
+
+Note that some of the subcommands above require Ollama to be intalled on your system (see below). If you will be communicating with one of the supported proprietary LLM providers (currently just anthropic), you must assign a valid value to the environment variable `ANTHROPIC_API_KEY` for your requests to be accepted.
+
+## Installing Ollama
+
+### Before you start
+
+The following instructions assume that your physical hardware is a Raspberry Pi 5 running the Debian GNU/Linux 12 (bookworm) operating system, but the instructions should be easily adaptable to other linux flavours. The main thing is to specify, in the [Dockerfile](Dockerfile) contained in the root directory of this repository, the correct archive (`.tgz`) file for your host architecture from the desired [Ollama release](https://github.com/ollama/ollama/releases).
 
 ### Creating a docker container and pulling a model
 
