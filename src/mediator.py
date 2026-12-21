@@ -153,9 +153,14 @@ class Mediator_LLM:
             response = self.invoke(mediator_message)
             # Split the response by newline and return all the lines that have word
             # characters in them:
-            return [
+            classified_variants = [
                 line for line in response.split('\n') if not re.fullmatch(r"[^\w]*", line)
             ]
+            # Filter out lines that do not begin with a number as well:
+            classified_variants = [
+                line for line in classified_variants if re.match(r"^\s*\d+", line)
+            ]
+            return classified_variants
 
     def rephrase(self, sentence):
         with open("data/mediator_rephrase_message.txt") as fp:
