@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 
 ##
-# llm_interact - a handy tool for communicating with Ollama LLM models using Python
+# llm_interact - a handy tool for communicating with large language models using Python
 # Copyright (C) 2025 Michael E. Cuffaro
 # 
 # This program is free software: you can redistribute it and/or modify
@@ -21,19 +21,20 @@
 cat <<EOF > saved_usage.$$
 $ python3 src/interact.py --help
 usage: interact.py [-h]
-                   {list-models,conduct-survey,vary,analyze,interact,custom} ...
+                   {list-models,conduct-survey,vary,analyze,shell,custom} ...
 
-Interact with LLMs from the Ollama library in various ways
+Interact with large language models in various ways
 
 positional arguments:
-  {list-models,conduct-survey,vary,analyze,interact,custom}
+  {list-models,conduct-survey,vary,analyze,shell,custom}
                         Use --help with the subcommand name to get help
                         specific to that command.
     list-models         Print the list of supported models
     conduct-survey      Conduct a survey with N participants
     vary                Generate label variants
     analyze             Analyze data
-    interact            Directly interact with an LLM
+    shell               Directly interact with an LLM using a shell-like
+                        interface.
     custom              Run a customized sequence of interactions with an LLM.
 
 options:
@@ -42,10 +43,10 @@ options:
 $ python3 src/interact.py conduct-survey --help
 usage: interact.py conduct-survey [-h] [--participants N] [--mean X]
                                   [--std-dev X] [--rephrase-ratio R]
-                                  [--participant-model [{trivial,llama3.1,mistral,pshohel/gemini-3-pro-preview,openchat,gemma3:1b,llama3.2,deepseek-r1,gemma,stable-beluga,orca-mini,samantha-mistral,phi4-mini,zephyr}]]
-                                  [--mediator-type {llm,trivial}]
-                                  [--llm-mediator-model [{trivial,llama3.1,mistral,pshohel/gemini-3-pro-preview,openchat,gemma3:1b,llama3.2,deepseek-r1,gemma,stable-beluga,orca-mini,samantha-mistral,phi4-mini,zephyr}]]
-                                  [--llm-mediator-temperature LLM_MEDIATOR_TEMPERATURE]
+                                  [--participant-model [{trivial,llama3.1,mistral,pshohel/gemini-3-pro-preview,openchat,gemma3:1b,llama3.2,deepseek-r1,gemma,command-r7b,stable-beluga,orca-mini,samantha-mistral,phi4-mini,zephyr}]]
+                                  [--mediator-type {ollama,trivial}]
+                                  [--mediator-model [{trivial,llama3.1,mistral,pshohel/gemini-3-pro-preview,openchat,gemma3:1b,llama3.2,deepseek-r1,gemma,command-r7b,stable-beluga,orca-mini,samantha-mistral,phi4-mini,zephyr}]]
+                                  [--mediator-temperature MEDIATOR_TEMPERATURE]
                                   [--sleep SECONDS] [--random-seed SEED]
                                   [--logfile LOGFILE] [--trace]
                                   OUTPUT
@@ -64,18 +65,16 @@ options:
                         participant's temperature (default: 0.2).
   --rephrase-ratio R    The proportion of messages (between 0 and 1) that
                         should be rephrased by the mediator (default: 0.9).
-  --participant-model [{trivial,llama3.1,mistral,pshohel/gemini-3-pro-preview,openchat,gemma3:1b,llama3.2,deepseek-r1,gemma,stable-beluga,orca-mini,samantha-mistral,phi4-mini,zephyr}]
+  --participant-model [{trivial,llama3.1,mistral,pshohel/gemini-3-pro-preview,openchat,gemma3:1b,llama3.2,deepseek-r1,gemma,command-r7b,stable-beluga,orca-mini,samantha-mistral,phi4-mini,zephyr}]
                         The model LLM to use for every participant (default:
                         use a random non-trivial model for every participant).
-  --mediator-type {llm,trivial}
-                        The type of mediator to use (default: llm).
-  --llm-mediator-model [{trivial,llama3.1,mistral,pshohel/gemini-3-pro-preview,openchat,gemma3:1b,llama3.2,deepseek-r1,gemma,stable-beluga,orca-mini,samantha-mistral,phi4-mini,zephyr}]
-                        The LLM model to use as a mediator (default: llama3.1,
-                        alternate: mistral). Only applicable to mediators of
-                        type 'llm'
-  --llm-mediator-temperature LLM_MEDIATOR_TEMPERATURE
-                        The temperature of the mediator (default 0.0). Only
-                        applicable to mediators of type 'llm'
+  --mediator-type {ollama,trivial}
+                        The type of mediator to use (default: ollama).
+  --mediator-model [{trivial,llama3.1,mistral,pshohel/gemini-3-pro-preview,openchat,gemma3:1b,llama3.2,deepseek-r1,gemma,command-r7b,stable-beluga,orca-mini,samantha-mistral,phi4-mini,zephyr}]
+                        The model to use as a mediator (default: llama3.1,
+                        alternate: mistral).
+  --mediator-temperature MEDIATOR_TEMPERATURE
+                        The temperature of the mediator (default 0.0).
   --sleep SECONDS       The number of seconds to sleep after surveying each
                         participant (default: 60)
   --random-seed SEED    Specify a SEED for the random number generator.
@@ -87,7 +86,8 @@ options:
 $ python3 src/interact.py vary --help
 usage: interact.py vary [-h] [--models MODEL [MODEL ...]]
                         [--exclude EXCLUDED_MODEL [EXCLUDED_MODEL ...]]
-                        [--num-variants NUM_VARIANTS] [--sleep SECONDS]
+                        [--num-variants NUM_VARIANTS] [--skip-mediation]
+                        [--mediator-model MEDIATOR_MODEL] [--sleep SECONDS]
                         [--random-seed SEED] [--logfile LOGFILE] [--trace]
                         OUTPUT
 
@@ -107,6 +107,19 @@ options:
   --num-variants NUM_VARIANTS
                         The total number of variations of the given label to
                         generate.
+  --skip-mediation      Do not use a mediator to classify the variations.
+  --mediator-model MEDIATOR_MODEL
+                        The mediator to use for classifying variations. You
+                        may select one of the supported ollama models:
+                        ['llama3.1', 'mistral', 'pshohel/gemini-3-pro-
+                        preview', 'openchat', 'gemma3:1b', 'llama3.2',
+                        'deepseek-r1', 'gemma', 'command-r7b', 'stable-
+                        beluga', 'orca-mini', 'samantha-mistral', 'phi4-mini',
+                        'zephyr'], 'trivial', or 'anthropic' to interact with
+                        an Anthropic model (note that in the latter case you
+                        must assign a valid value to the environment variable:
+                        ANTHROPIC_API_KEY). Ignored if --skip-mediation is
+                        also specified (default: llama3.1).
   --sleep SECONDS       The number of seconds to sleep after generating each
                         set of variations (default: 60 seconds)
   --random-seed SEED    Specify a SEED for the random number generator
@@ -116,25 +129,29 @@ options:
   --trace               Display stack trace information when exceptions are
                         caught.
 
-$ python3 src/interact.py interact --help
-usage: interact.py interact [-h] [--transient] [--random-seed SEED]
-                            [--logfile LOGFILE] [--trace]
-                            MODEL TEMPERATURE
+$ python3 src/interact.py shell --help
+usage: interact.py shell [-h] [--temperature TEMPERATURE] [--transient]
+                         [--random-seed SEED] [--logfile LOGFILE] [--trace]
+                         MODEL
 
 positional arguments:
-  MODEL               The name of the model to interact with.
-  TEMPERATURE         The temperature to use.
+  MODEL                 The name of the model to interact with. You may select
+                        one of the supported ollama models or 'anthropic' to
+                        interact with an Anthropic model (note that your
+                        ANTHROPIC_API_KEY environment variable must be set).
 
 options:
-  -h, --help          show this help message and exit
-  --transient         Do not keep track of the conversation but begin every
-                      question with a clean slate.
-  --random-seed SEED  Specify a SEED for the random number generator (normally
-                      only for testing).
-  --logfile LOGFILE   Write logging output to LOGFILE (defaults to
-                      'interact.log')
-  --trace             Display stack trace information when exceptions are
-                      caught.
+  -h, --help            show this help message and exit
+  --temperature TEMPERATURE
+                        The temperature to use.
+  --transient           Do not keep track of the conversation but begin every
+                        question with a clean slate.
+  --random-seed SEED    Specify a SEED for the random number generator
+                        (normally only for testing).
+  --logfile LOGFILE     Write logging output to LOGFILE (defaults to
+                        'interact.log')
+  --trace               Display stack trace information when exceptions are
+                        caught.
 EOF
 
 echo "$ python3 src/interact.py --help" > current_usage.$$
@@ -146,8 +163,8 @@ echo >> current_usage.$$
 echo "$ python3 src/interact.py vary --help" >> current_usage.$$
 python3 src/interact.py vary --help >> current_usage.$$
 echo >> current_usage.$$
-echo "$ python3 src/interact.py interact --help" >> current_usage.$$
-python3 src/interact.py interact --help >> current_usage.$$
+echo "$ python3 src/interact.py shell --help" >> current_usage.$$
+python3 src/interact.py shell --help >> current_usage.$$
 diff --strip-trailing-cr -q saved_usage.$$ current_usage.$$ > /dev/null
 if [[ $? -eq 0 ]]
 then

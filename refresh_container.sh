@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 
 ##
-# llm_interact - a handy tool for communicating with Ollama LLM models using Python
+# llm_interact - a handy tool for communicating with large language models using Python
 # Copyright (C) 2025 Michael E. Cuffaro
 # 
 # This program is free software: you can redistribute it and/or modify
@@ -40,13 +40,16 @@ fi
 
 docker cp Makefile ${container}:/
 docker cp requirements.txt ${container}:/
+docker cp anthropic.env ${container}:/
 docker cp README.md ${container}:/
 docker cp readme_dirty.sh ${container}:/
 for pyfile in src/*.py
 do
+  echo "docker cp $pyfile ${container}:/src/"
   docker cp $pyfile ${container}:/src/
 done
 for datafile in data/*
 do
+  echo "docker cp $datafile ${container}:/data/"
   docker cp $datafile ${container}:/data/
 done

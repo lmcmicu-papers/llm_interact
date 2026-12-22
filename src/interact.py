@@ -1,5 +1,5 @@
 ##
-# llm_interact - a handy tool for communicating with Ollama LLM models using Python
+# llm_interact - a handy tool for communicating with large language models using Python
 # Copyright (C) 2025 Michael E. Cuffaro
 #
 # This program is free software: you can redistribute it and/or modify
@@ -29,27 +29,32 @@ from argparse import ArgumentParser
 from pprint import pformat
 
 from analyze import analyze_survey, analyze_variations
-from direct import directly_interact
+from shell import directly_interact
 from vary import generate_variations
-from global_vars import SUPPORTED_MODELS, \
+from global_vars import LOCAL_MODELS, \
     DEFAULT_NUM_PARTICIPANTS, DEFAULT_MEAN, DEFAULT_STD_DEV, \
-    DEFAULT_MEDIATOR_LLM_MODEL, DEFAULT_MEDIATOR_LLM_MODEL_ALT, DEFAULT_MEDIATOR_LLM_TEMPERATURE, \
-    DEFAULT_REPHRASE_RATIO, DEFAULT_SLEEP, \
+    DEFAULT_MEDIATOR_OLLAMA_MODEL, DEFAULT_MEDIATOR_OLLAMA_MODEL_ALT, \
+    DEFAULT_MEDIATOR_TEMPERATURE, DEFAULT_REPHRASE_RATIO, DEFAULT_SLEEP, \
     DEFAULT_SURVEY_LOGFILE_PREFIX, DEFAULT_VARIATIONS_LOGFILE_PREFIX, \
     DEFAULT_INTERACT_LOGFILE_PREFIX, DEFAULT_CUSTOM_LOGFILE_PREFIX, \
     DEFAULT_ANALYZE_VARIATIONS_LOGFILE_PREFIX, DEFAULT_ANALYZE_SURVEY_LOGFILE_PREFIX, \
-    THESES
+    DEFAULT_INTERACT_TEMPERATURE, THESES
 from participant import conduct_survey
 
 
 # TODO: Update ollama libraries.
 
+# TODO: Add support for toolsets (see https://youtu.be/c9AnqCeyxbI?si=gBCBdSTlQp7LsH5W,
+# https://amitray.com/building-running-llms-locally-from-scratch/).
+
 logger = logging.getLogger(__name__)
 
 
 def handle_list_models_args(_args):
-    non_trivial_models = [model for model in SUPPORTED_MODELS if model != "trivial"]
-    print(f"{' '.join(non_trivial_models)}")
+    # TODO: Use the `ollama list` command to filter the supported models by those that are
+    # actually available.
+    non_trivial_models = [model for model in LOCAL_MODELS if model != "trivial"]
+    print(f"Supported Ollama models: {' '.join(non_trivial_models)}")
 
 
 def handle_survey_args(args):
@@ -66,7 +71,9 @@ def handle_survey_args(args):
     if args["rephrase_ratio"] < 0 or args["rephrase_ratio"] > 1:
         raise Exception("Rephrase ratio must be a number in between zero and one.")
 
-    if args["mediator_type"] == "llm" and args["participant_model"] == args["llm_mediator_model"]:
+    if (args["mediator_type"] == "ollama" and (
+            args["participant_model"] == args["mediator_model"]
+    )):
         raise Exception("The participant model and mediator model cannot be the same.")
 
     csv_filename = args["OUTPUT"]
@@ -140,6 +147,12 @@ def handle_vary_args(args):
     if not os.path.isdir(csv_dir) or not os.access(csv_dir, os.W_OK):
         raise Exception(f"The file '{csv_filename}' is not writable.")
 
+    if args['skip_mediation'] and args['mediator_model']:
+        logger.warn(
+            f"Ignoring mediator-model argument: '{args['mediator_model']}' because "
+            "--skip-mediation has been specified."
+        )
+
     logger.info(
         f"Generating {num_variants} variants per message per model, using "
         f"params: {pformat(args)}"
@@ -169,11 +182,11 @@ def handle_analyze_variations_args(args):
 
 def handle_interact_args(args):
     logger.info(f"Entering interactive mode with args: {args}")
-    if args.get("MODEL") not in SUPPORTED_MODELS:
+    if args.get("MODEL") not in LOCAL_MODELS + ["anthropic"]:
         raise Exception(f"Unsupported model '{args.get('MODEL')}'")
 
     model = args["MODEL"]
-    temperature = args["TEMPERATURE"]
+    temperature = args.get("temperature") or DEFAULT_INTERACT_TEMPERATURE
     transient = args["transient"]
 
     try:
@@ -191,12 +204,13 @@ def handle_interact_args(args):
 
 
 def handle_custom_args(args):
+    # Add ad-hoc custom code here.
     pass
 
 
 def main(args):
     parser = ArgumentParser(
-        description="Interact with LLMs from the Ollama library in various ways"
+        description="Interact with large language models in various ways"
     )
     subparsers = parser.add_subparsers(
         required=True,
@@ -248,32 +262,29 @@ def main(args):
     survey_parser.add_argument(
         "--participant-model",
         nargs="?",
-        choices=SUPPORTED_MODELS,
+        choices=LOCAL_MODELS,
         help=("The model LLM to use for every participant (default: use a random non-trivial "
               " model for every participant)."),
     )
     survey_parser.add_argument(
         "--mediator-type",
-        default="llm",
-        choices=["llm", "trivial"],
-        help="The type of mediator to use (default: llm).",
+        default="ollama",
+        choices=["ollama", "trivial"],
+        help="The type of mediator to use (default: ollama).",
     )
     survey_parser.add_argument(
-        "--llm-mediator-model",
+        "--mediator-model",
         nargs="?",
-        choices=SUPPORTED_MODELS,
-        default=DEFAULT_MEDIATOR_LLM_MODEL,
-        help=("The LLM model to use as a mediator (default: "
-              f"{DEFAULT_MEDIATOR_LLM_MODEL}, alternate: {DEFAULT_MEDIATOR_LLM_MODEL_ALT}). "
-              "Only applicable to mediators of type 'llm'"),
+        choices=LOCAL_MODELS,
+        default=DEFAULT_MEDIATOR_OLLAMA_MODEL,
+        help=("The model to use as a mediator (default: "
+              f"{DEFAULT_MEDIATOR_OLLAMA_MODEL}, alternate: {DEFAULT_MEDIATOR_OLLAMA_MODEL_ALT})."),
     )
     survey_parser.add_argument(
-        "--llm-mediator-temperature",
+        "--mediator-temperature",
         type=float,
-        default=DEFAULT_MEDIATOR_LLM_TEMPERATURE,
-        help=("The temperature of the mediator (default "
-              f"{DEFAULT_MEDIATOR_LLM_TEMPERATURE}). "
-              "Only applicable to mediators of type 'llm'"),
+        default=DEFAULT_MEDIATOR_TEMPERATURE,
+        help=f"The temperature of the mediator (default {DEFAULT_MEDIATOR_TEMPERATURE}).",
     )
     survey_parser.add_argument(
         "--sleep",
@@ -307,12 +318,12 @@ def main(args):
 
     # The parser for the 'vary' subcommand.
     vary_parser = subparsers.add_parser("vary", help="Generate label variants")
-    nontrivial_models = [model for model in SUPPORTED_MODELS if model != 'trivial']
+    ollama_models = [model for model in LOCAL_MODELS if model != 'trivial']
     vary_parser.add_argument(
         "--models",
         metavar="MODEL",
-        choices=SUPPORTED_MODELS,
-        default=nontrivial_models,
+        choices=LOCAL_MODELS,
+        default=ollama_models,
         nargs="+",
         help=("A list of the model(s) to use for generating variations "
               "(default: all non-trivial models)"),
@@ -320,7 +331,7 @@ def main(args):
     vary_parser.add_argument(
         "--exclude",
         metavar="EXCLUDED_MODEL",
-        choices=SUPPORTED_MODELS,
+        choices=LOCAL_MODELS,
         default=[],
         nargs="+",
         help=("A list of models that should not be used when generating "
@@ -332,6 +343,20 @@ def main(args):
         default=100,
         type=int,
         help="The total number of variations of the given label to generate.",
+    )
+    vary_parser.add_argument(
+        '--skip-mediation',
+        help='Do not use a mediator to classify the variations.',
+        action='store_true',
+    )
+    vary_parser.add_argument(
+        "--mediator-model",
+        default=DEFAULT_MEDIATOR_OLLAMA_MODEL,
+        help=("The mediator to use for classifying variations. You may select one of the supported "
+              f"ollama models: {ollama_models}, 'trivial', or 'anthropic' to interact "
+              "with an Anthropic model (note that in the latter case you must assign a valid value "
+              "to the environment variable: ANTHROPIC_API_KEY). Ignored if --skip-mediation is "
+              f"also specified (default: {DEFAULT_MEDIATOR_OLLAMA_MODEL})."),
     )
     vary_parser.add_argument(
         "--sleep",
@@ -417,7 +442,15 @@ def main(args):
     )
 
     # The subparser for the 'interact' subcommand.
-    interact_parser = subparsers.add_parser("interact", help="Directly interact with an LLM")
+    interact_parser = subparsers.add_parser(
+        "shell",
+        help="Directly interact with an LLM using a shell-like interface."
+    )
+    interact_parser.add_argument(
+        "--temperature",
+        type=float,
+        help="The temperature to use.",
+    )
     interact_parser.add_argument(
         "--transient",
         help="Do not keep track of the conversation but begin every question with a clean slate.",
@@ -443,12 +476,9 @@ def main(args):
     )
     interact_parser.add_argument(
         "MODEL",
-        help="The name of the model to interact with.",
-    )
-    interact_parser.add_argument(
-        "TEMPERATURE",
-        type=float,
-        help="The temperature to use.",
+        help=("The name of the model to interact with. You may select one of the supported "
+              "ollama models or 'anthropic' to interact with an Anthropic model (note that your "
+              "ANTHROPIC_API_KEY environment variable must be set)."),
     )
 
     # The parser for the custom subcommand
@@ -524,16 +554,19 @@ def main(args):
     else:
         logfile_prefix = DEFAULT_CUSTOM_LOGFILE_PREFIX
 
-    logfile = args.get("logfile", f"{logfile_prefix}.log")
+    logfile = args.get("logfile")
+    if not logfile:
+        logfile = f"{logfile_prefix}.log"
     # We copy the value back to args since it will be read later and logged:
     args["logfile"] = logfile
     logging.basicConfig(
+        # TODO: Use an environment variable to set the logging level:
         level=logging.INFO,
         format='%(asctime)s %(levelname)s %(message)s',
         filename=logfile,
         filemode='w'
     )
-    logger.debug(f"The log is being written to '{logfile}'.")
+    print(f"[The log is being written to '{logfile}'.]", file=sys.stderr)
 
     # If there is a --random-seed, set it here:
     if args.get("random_seed") is not None:
@@ -546,16 +579,13 @@ def main(args):
     except (BrokenPipeError, KeyboardInterrupt):
         logger.critical("Aborted by user.")
         sys.exit(1)
-    except Exception as exc:
-        logger.critical(f"{exc}")
+    except Exception as exception:
         if args["trace"]:
-            print(traceback.format_exc(), file=sys.stderr)
+            error = f"{exception} - {traceback.format_exc()}"
         else:
-            print(
-                f"Error: '{exc}' (to show stack trace information use the --trace option)",
-                file=sys.stderr
-            )
-
+            error = f"{exception} - To show stack trace information use the --trace option."
+        logger.critical(error)
+        print(f"[Error: {error}]", file=sys.stderr)
         sys.exit(1)
 
 

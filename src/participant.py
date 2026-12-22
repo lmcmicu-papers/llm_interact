@@ -1,5 +1,5 @@
 ##
-# llm_interact - a handy tool for communicating with Ollama LLM models using Python
+# llm_interact - a handy tool for communicating with large language models using Python
 # Copyright (C) 2025 Michael E. Cuffaro
 #
 # This program is free software: you can redistribute it and/or modify
@@ -19,50 +19,39 @@
 import logging
 import numpy
 import time
-from enum import Enum
-from langchain.chat_models import init_chat_model
-from langchain.messages import HumanMessage, SystemMessage
 
-from global_vars import DEFAULT_MEAN, DEFAULT_NUM_PARTICIPANTS, DEFAULT_SLEEP, DEFAULT_STD_DEV, \
-    MAX_MEMORY
-from common import generate_context_message, random_model
+from global_vars import DEFAULT_MEAN, DEFAULT_NUM_PARTICIPANTS, DEFAULT_SLEEP, DEFAULT_STD_DEV
+from common import AgentType, random_model
+from agent_ollama import OllamaAgent
 from mediator import Mediator, ResponseCode
 
 logger = logging.getLogger(__name__)
-
-
-class ParticipantType(Enum):
-    """
-    Represents the type of a participant.
-    """
-    Trivial = 0
-    LLM = 1
 
 
 class Participant:
     """Represents a survey participant"""
     def __init__(self, model, temperature):
         if model.casefold() == "trivial":
-            self.participant_type = ParticipantType.Trivial
+            self.participant_type = AgentType.Trivial
             self.trivial = Participant_Trivial()
         else:
-            self.participant_type = ParticipantType.LLM
             self.llm = Participant_LLM(model, temperature)
+            self.participant_type = self.llm.participant_type
 
     def reset(self):
-        if self.participant_type == ParticipantType.Trivial:
+        if self.participant_type == AgentType.Trivial:
             return self.trivial.reset()
         else:
             return self.llm.reset()
 
     def invoke(self, message):
-        if self.participant_type == ParticipantType.LLM:
+        if self.participant_type == AgentType.LLM:
             return self.llm.invoke(message)
         else:
             return self.trivial.invoke(message)
 
     def survey(self, claim):
-        if self.participant_type == ParticipantType.Trivial:
+        if self.participant_type == AgentType.Trivial:
             return self.trivial.survey(claim)
         else:
             return self.llm.survey(claim)
@@ -87,38 +76,27 @@ class Participant_Trivial:
 
 class Participant_LLM:
     """Represents a survey participant using an LLM"""
-    def __init__(self, participant_model, participant_temperature):
-        self.llm = init_chat_model(
-            f"ollama:{participant_model}",
-            temperature=participant_temperature
+    def __init__(self, model, temperature):
+        logger.info(
+            f"Initializing LLM participant using model '{model}' and temperature {temperature} ..."
         )
-        self.model = participant_model
+        self.llm = OllamaAgent({
+            "model": model,
+            "temperature": temperature,
+        })
+        self.participant_type = self.llm.participant_type
+        self.model = self.llm.get_model()
         self.memory = []
 
     def reset(self):
-        self.memory = []
+        self.llm.reset()
 
     def invoke(self, message):
         logger.info(
             f"Sending participant {self.model} the message: {message}"
         )
-        response = self.llm.invoke([
-            SystemMessage(generate_context_message(self.memory)),
-            HumanMessage(message),
-        ]).content.strip("'").strip('"')
-        # Commit the new response to memory, truncating the existing memory first if we have
-        # hit the limit of MAX_MEMORY:
-        self.memory = self.memory[-MAX_MEMORY + 1:]
-        self.memory.append(f"*Human*: {message}\n*AI*: {response}")
-        logger.info(
-            f"Received a response from participant {self.model}: {response}"
-        )
-        if len(self.memory) >= MAX_MEMORY:
-            logger.warning(
-                f"Exceeded memory limit for this LLM. Forgetting what happened {MAX_MEMORY} "
-                "rounds of interaction ago."
-            )
-
+        response = self.llm.invoke(message)
+        logger.info(f"Received response from participant {self.model}: {response}")
         return response
 
     def survey(self, message):
