@@ -175,8 +175,9 @@ def directly_interact(model, temperature, transient):
                 )
             print(f"\n[{next_prompt}]")
 
-    print("[Entering interactive mode. To run system commands, use the syntax: "
-          "'system:COMMAND' (or 'sys:COMMAND').]")
+    print(f"[Entering interactive mode. To send a message to {llm.get_model()}, type some text "
+          "and then press Ctrl-D on a blank line.]")
+    print("[To run system commands, use the syntax: 'system:COMMAND' (or 'sys:COMMAND').]")
     print("[To see the available system commands, enter 'system:help' (or 'sys:help)'.]")
     print("[To quit, enter 'system:exit' (or 'sys:exit'), or alternately either press Ctrl-D on "
           "an empty line, or press Ctrl-C.]")
