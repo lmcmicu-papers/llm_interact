@@ -35,12 +35,19 @@ class AnthropicAgent:
     """
     def __init__(self, args):
         # Collect the arguments and initialize the agent:
-        logger.info(f"Initializing LLM agent of type Anthropic with args: {args}.")
         self.agent_type = AgentType.Anthropic
         self.transient = args.get("transient", False)
         self.input_tokens_used = 0
         self.output_tokens_used = 0
         self.memory = []
+        logger.info(f"Initialized an LLM agent: {self}.")
+
+    def __str__(self):
+        return (
+            "AnthropicAgent("
+            f"{{ transient: {self.transient}}}"
+            ")"
+        )
 
     def get_model(self):
         return "claude-opus-5-5"

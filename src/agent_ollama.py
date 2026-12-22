@@ -36,13 +36,21 @@ class OllamaAgent:
     """
     def __init__(self, args):
         # Collect the arguments and initialize the OllamaAgent:
-        logger.info(f"Initializing LLM agent of type Ollama with args: {args}")
         self.agent_type = AgentType.Ollama
         self.model = args.get("model") or DEFAULT_MEDIATOR_OLLAMA_MODEL
         self.temperature = args.get("temperature") or DEFAULT_AGENT_TEMPERATURE
         self.transient = args.get("transient") if args.get("transient") is not None else False
         self.memory = []
         self.client = init_chat_model(f"ollama:{self.model}", temperature=self.temperature)
+        logger.info(f"Initialized an LLM agent: {self}")
+
+    def __str__(self):
+        return (
+            "OllamaAgent("
+            f"{{ model: {self.model}, temperature: {self.temperature}, "
+            f"transient: {self.transient}}}"
+            ")"
+        )
 
     def get_model(self):
         return self.model
