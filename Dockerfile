@@ -30,16 +30,16 @@ FROM debian:bookworm
 CMD ["ollama", "serve"]
 
 # Install needed packages
-RUN apt-get update && apt-get install -y wget python3 python3-pip sqlite3
+RUN apt-get update && apt-get install -y wget python3 python3-pip sqlite3 zstd
 
 # Uncomment one of the below to either download the Ollama archive using wget or copy it from the host:
-# COPY ollama-linux-arm64.tgz ./
-# TODO: Use a newer version.
-RUN wget -nv https://github.com/ollama/ollama/releases/download/v0.12.5/ollama-linux-arm64.tgz
+COPY ollama-linux-arm64.tar.zst ./
+# RUN wget -nv https://github.com/ollama/ollama/releases/download/v0.40.25/ollama-linux-arm64.tar.zst
 
 # Install Ollama:
-RUN tar -C /usr -xzf ollama-linux-arm64.tgz
-RUN rm ollama-linux-arm64.tgz
+RUN unzstd ollama-linux-arm64.tar.zst
+RUN tar -C /usr -xf ollama-linux-arm64.tar
+RUN rm ollama-linux-arm64.tar
 
 # Install python development packages:
 RUN python3 -m pip config set global.break-system-packages true
