@@ -175,16 +175,20 @@ def directly_interact(model, temperature, transient):
                 )
             print(f"\n[{next_prompt}]")
 
-    print(f"[Entering interactive mode. To send a message to {llm.get_model()}, type some text "
-          "and then press Ctrl-D on a blank line.]")
-    print("[To run system commands, use the syntax: 'system:COMMAND' (or 'sys:COMMAND').]")
-    print("[To see the available system commands, enter 'system:help' (or 'sys:help)'.]")
-    print("[To quit, enter 'system:exit' (or 'sys:exit'), or alternately either press Ctrl-D on "
-          "an empty line, or press Ctrl-C.]")
+    print(f"[Entering interactive mode. To send a message to {llm.get_model()}, type some text ")
+    print(" and then press Ctrl-D on a blank line.]")
+    print("[Type 'system:help' (or 'sys:help') to see the available system commands.]")
+    print("[To exit, either:")
+    print("   - type 'sys(tem):exit'")
+    print("   - Press Ctrl-D at a new prompt without entering any text")
+    print("   - Press Ctrl-C]")
 
     exit_confirmed = False
     while not exit_confirmed:
-        handle_user_input()
+        try:
+            handle_user_input()
+        except KeyboardInterrupt:
+            pass
         if not llm.memory:
             exit_confirmed = True
         else:
