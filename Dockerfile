@@ -34,6 +34,7 @@ RUN apt-get update && apt-get install -y wget python3 python3-pip sqlite3
 
 # Uncomment one of the below to either download the Ollama archive using wget or copy it from the host:
 # COPY ollama-linux-arm64.tgz ./
+# TODO: Use a newer version.
 RUN wget -nv https://github.com/ollama/ollama/releases/download/v0.12.5/ollama-linux-arm64.tgz
 
 # Install Ollama:
