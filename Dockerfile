@@ -26,11 +26,11 @@
 # For more on using docker with Ollama see:
 # https://docs.ollama.com/linux
 
-FROM debian:bookworm
+FROM debian:trixie
 CMD ["ollama", "serve"]
 
 # Install needed packages
-RUN apt-get update && apt-get install -y wget python3 python3-pip sqlite3 zstd
+RUN apt-get update && apt-get upgrade -y && apt-get install -y wget python3 python3-pip sqlite3 zstd
 
 # Uncomment one of the below to either download the Ollama archive using wget or copy it from the host:
 COPY ollama-linux-arm64.tar.zst ./

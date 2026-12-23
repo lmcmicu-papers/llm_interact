@@ -200,7 +200,7 @@ You should then exit your current login session and login again (if you're unsur
 
         $ docker start CONTAINER_ID
         $ docker exec CONTAINER_ID ollama -v
-        ollama version is 0.12.5
+        ollama version is 0.40.25
 
 5. (Optional) Pull the desired ollama model (this may take awhile). For instance, to pull the `llama3.1` run:
 
@@ -222,7 +222,7 @@ For example (note that `hello_world.py` assumes that the `llama3.1` model was pu
 
     $ docker exec -it CONTAINER_ID bash
     root@CONTAINER_ID:/# ollama -v
-    ollama version is 0.12.5
+    ollama version is 0.40.25
     root@CONTAINER_ID:/# ls
     bin   dev  hello_world.py  lib	  mnt  proc		 root  sbin  sys  usr
     boot  etc  home		   media  opt  requirements.txt  run   srv   tmp  var
