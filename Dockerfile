@@ -33,8 +33,8 @@ CMD ["ollama", "serve"]
 RUN apt-get update && apt-get upgrade -y && apt-get install -y wget python3 python3-pip sqlite3 zstd
 
 # Uncomment one of the below to either download the Ollama archive using wget or copy it from the host:
-COPY ollama-linux-arm64.tar.zst ./
-# RUN wget -nv https://github.com/ollama/ollama/releases/download/v0.40.25/ollama-linux-arm64.tar.zst
+# COPY ollama-linux-arm64.tar.zst ./
+RUN wget -nv https://github.com/ollama/ollama/releases/download/v0.40.25/ollama-linux-arm64.tar.zst
 
 # Install Ollama:
 RUN unzstd ollama-linux-arm64.tar.zst
